@@ -36,31 +36,9 @@
 				z-index: 500;
 			}
 
-			.header-top {
-				display: flex;
-				justify-content: space-between;
-				width: 100%;
-				max-width: 1200px;
-				align-items: center;
-				margin-bottom: 15px;
-			}
-
-			h1 {
-				margin: 0;
-				color: var(--accent-color);
-				font-size: 24px;
-			}
-
-			.header-btn {
-				background-color: #333;
-				color: white;
-				border: none;
-				padding: 10px 15px;
-				border-radius: 5px;
-				cursor: pointer;
-				font-weight: bold;
-				transition: background 0.3s;
-			}
+			.header-top { display: flex; justify-content: space-between; width: 100%; max-width: 1200px; align-items: center; margin-bottom: 15px; }
+			h1 { margin: 0; color: var(--accent-color); font-size: 24px; }
+			.header-btn { background-color: #333; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; transition: background 0.3s; }
 			.header-btn:hover { background-color: #555; }
 
 			/* Search & Autocomplete */
@@ -69,10 +47,7 @@
 			.search-btn { padding: 12px 25px; border-radius: 25px; border: none; background-color: var(--accent-color); color: white; font-size: 16px; cursor: pointer; transition: background 0.3s; }
 			.search-btn:hover { background-color: var(--accent-hover); }
 
-			.autocomplete-dropdown {
-				position: absolute; top: 110%; left: 0; right: 100px; background-color: var(--card-bg);
-				border-radius: 10px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5); max-height: 300px; overflow-y: auto; z-index: 1000; display: none;
-			}
+			.autocomplete-dropdown { position: absolute; top: 110%; left: 0; right: 100px; background-color: var(--card-bg); border-radius: 10px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5); max-height: 300px; overflow-y: auto; z-index: 1000; display: none; }
 			.autocomplete-item { display: flex; align-items: center; padding: 10px; cursor: pointer; border-bottom: 1px solid #333; transition: background 0.2s; }
 			.autocomplete-item:hover { background-color: #333; }
 			.autocomplete-item:last-child { border-bottom: none; }
@@ -125,7 +100,7 @@
 			.vote-btn:disabled { background-color: #555; color: #aaa; cursor: not-allowed; }
 			.vote-count { font-size: 13px; color: #4caf50; font-weight: bold; background: rgba(76, 175, 80, 0.2); padding: 4px 8px; border-radius: 10px; }
 
-			/* MOBILE VOTE UI */
+			/* MOBILE VOTE UI (Only for phone users) */
 			#mobileVoteUI { display: none; padding: 20px; max-width: 600px; margin: 0 auto; }
 			.mobile-header { text-align: center; margin-bottom: 25px; background: var(--card-bg); padding: 20px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
 			.mobile-header h1 { color: #1e90ff; margin-top: 0; font-size: 26px; }
@@ -253,8 +228,7 @@
 					<h2 id="modalTitle">Movie Title</h2>
 					<div class="modal-actions">
 						<button class="play-btn" onclick="playMovie()">
-							<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z" /></svg>
-							Play Now
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z" /></svg> Play Now
 						</button>
 						<button class="list-toggle-btn" id="modalListBtn" onclick="toggleCurrentMovieInList()">+ Add to List</button>
 					</div>
@@ -328,28 +302,26 @@
 			setupVotingSystem();
 			fetchRoomDataFromCloud(); 
 			
-			// Poll the server every 3 seconds to stay live
-			setInterval(fetchRoomDataFromCloud, 3000);
+			// Poll the server every 2 seconds to stay live
+			setInterval(fetchRoomDataFromCloud, 2000);
 
 			// --- CLOUDFLARE SYNC LOGIC ---
 			async function fetchRoomDataFromCloud() {
 				try {
-					// We add a timestamp parameter to force the browser NOT to cache the fetch request!
-					const res = await fetch(`${WORKER_URL}/${currentRoom}?_=${Date.now()}`, {
-						cache: 'no-store'
-					});
+					// Add timestamp to FORCE bypassing the mobile browser cache
+					const res = await fetch(`${WORKER_URL}/${currentRoom}?_=${Date.now()}`, { cache: 'no-store' });
 					
 					if (res.ok) {
 						const data = await res.json();
 						watchlist = data.watchlist || [];
 						movieVotes = data.votes || {};
 
-						// Handle Host Resets
+						// Handle Host Resets instantly for all clients
 						const localResetToken = localStorage.getItem(`resetToken_${currentRoom}`);
-						if (data.resetToken && data.resetToken.toString() !== localResetToken) {
+						if (data.resetToken && String(data.resetToken) !== String(localResetToken)) {
 							hasVoted = false; 
 							localStorage.removeItem(`voted_${currentRoom}`);
-							localStorage.setItem(`resetToken_${currentRoom}`, data.resetToken.toString());
+							localStorage.setItem(`resetToken_${currentRoom}`, String(data.resetToken));
 						}
 
 						updateUI();
@@ -381,7 +353,7 @@
 				localStorage.setItem(`voted_${currentRoom}`, "true");
 				updateUI();
 
-				// 2. Send vote to backend and sync with the absolute truth
+				// 2. Send vote to backend
 				try {
 					const res = await fetch(`${WORKER_URL}/${currentRoom}/vote`, {
 						method: 'POST',
@@ -391,7 +363,7 @@
 					
 					if (res.ok) {
 						const data = await res.json();
-						movieVotes = data.votes; // Synchronize with backend's confirmed votes
+						movieVotes = data.votes; // Resync with confirmed votes
 						updateUI();
 					}
 				} catch(e) { console.error("Vote error", e); }
@@ -399,12 +371,21 @@
 
 			async function resetAllVotes() {
 				if(confirm("Clear all votes and let everyone vote again?")) {
+					// Instantly clear for host
 					movieVotes = {};
 					hasVoted = false;
 					localStorage.removeItem(`voted_${currentRoom}`);
 					updateUI();
 
-					try { await fetch(`${WORKER_URL}/${currentRoom}/reset`, { method: 'POST' }); } 
+					// Send reset command to backend
+					try {
+						const res = await fetch(`${WORKER_URL}/${currentRoom}/reset`, { method: 'POST' });
+						if(res.ok) {
+							const data = await res.json();
+							// Make sure the host saves the new token so they don't double reset
+							localStorage.setItem(`resetToken_${currentRoom}`, String(data.resetToken));
+						}
+					} 
 					catch(e) { console.error("Reset error", e); }
 				}
 			}
@@ -416,8 +397,8 @@
 				let currentLeaderName = "None";
 
 				watchlist.forEach((movie) => {
-					// Check both string and int variations to be totally safe
-					const votes = movieVotes[movie.id] || movieVotes[String(movie.id)] || 0;
+					// Safely pull votes using stringified ID
+					const votes = movieVotes[String(movie.id)] || 0;
 					totalVotesCalculated += votes;
 					if (votes > maxVotes) {
 						maxVotes = votes;
@@ -441,7 +422,7 @@
 					}
 
 					watchlist.forEach(movie => {
-						const votes = movieVotes[movie.id] || movieVotes[String(movie.id)] || 0;
+						const votes = movieVotes[String(movie.id)] || 0;
 						const poster = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
 						const item = document.createElement("div");
 						item.classList.add("mobile-vote-card");
@@ -452,7 +433,7 @@
 								<div class="mobile-actions">
 									<span class="vote-count" style="display: ${votes > 0 ? 'inline-block' : 'none'}">${votes} Votes</span>
 									<div style="flex:1"></div>
-									<button class="vote-btn" onclick="castVote(event, ${movie.id})" ${hasVoted ? 'disabled' : ''}>
+									<button class="vote-btn" onclick="castVote(event, '${movie.id}')" ${hasVoted ? 'disabled' : ''}>
 										${hasVoted ? 'Voted ✓' : 'Vote'}
 									</button>
 								</div>
@@ -478,7 +459,7 @@
 					}
 
 					watchlist.forEach((movie) => {
-						const votes = movieVotes[movie.id] || movieVotes[String(movie.id)] || 0;
+						const votes = movieVotes[String(movie.id)] || 0;
 						const poster = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
 						const item = document.createElement("div");
 						item.classList.add("watch-item");
@@ -497,7 +478,7 @@
 							</div>
 							<div class="vote-controls">
 								<span class="vote-count" style="display: ${votes > 0 ? 'inline-block' : 'none'}">${votes} Votes</span>
-								<button class="vote-btn" onclick="castVote(event, ${movie.id})" ${hasVoted ? 'disabled' : ''}>
+								<button class="vote-btn" onclick="castVote(event, '${movie.id}')" ${hasVoted ? 'disabled' : ''}>
 									${hasVoted ? 'Voted ✓' : '+ Vote'}
 								</button>
 							</div>`;
@@ -596,9 +577,7 @@
 			}
 
 			function setupVotingSystem() {
-				if(isVoteMode) return; // Don't show QR on phone
-				
-				// Generate QR Code that forces voteMode=true
+				if(isVoteMode) return; 
 				const currentUrl = window.location.href.split('?')[0] + '?room=' + currentRoom + '&vote=true';
 				const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(currentUrl)}&color=000000&bgcolor=ffffff`;
 				document.getElementById("qrCodeImg").src = qrCodeUrl;
@@ -613,7 +592,7 @@
 					watchlist.push({ id: currentOpenMovie.id, title: currentOpenMovie.title, poster_path: currentOpenMovie.poster_path, year: currentOpenMovie.release_date ? currentOpenMovie.release_date.substring(0, 4) : "N/A" });
 				} else {
 					watchlist.splice(index, 1);
-					delete movieVotes[currentOpenMovie.id];
+					delete movieVotes[String(currentOpenMovie.id)];
 				}
 				syncWatchlistToCloud();
 				updateModalListButton();
@@ -622,7 +601,7 @@
 			function removeFromWatchlist(event, id) {
 				event.stopPropagation();
 				watchlist = watchlist.filter((m) => m.id !== id);
-				delete movieVotes[id];
+				delete movieVotes[String(id)];
 				syncWatchlistToCloud();
 				if (currentOpenMovie && currentOpenMovie.id === id) updateModalListButton();
 			}
@@ -652,7 +631,7 @@
 			}
 
 			async function openMovieDetails(movieId) {
-				if(isVoteMode) return; // Disable movie details on phone
+				if(isVoteMode) return;
 				try {
 					const response = await fetch(`${BASE_URL}/movie/${movieId}?api_key=${API_KEY}&append_to_response=watch/providers`);
 					const movie = await response.json();
