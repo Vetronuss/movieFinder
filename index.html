@@ -61,291 +61,78 @@
 				font-weight: bold;
 				transition: background 0.3s;
 			}
-			.header-btn:hover {
-				background-color: #555;
-			}
+			.header-btn:hover { background-color: #555; }
 
 			/* Search & Autocomplete */
-			.search-wrapper {
-				position: relative;
-				display: flex;
-				width: 100%;
-				max-width: 600px;
-				gap: 10px;
-			}
-
-			input[type="text"] {
-				flex-grow: 1;
-				padding: 12px 20px;
-				border-radius: 25px;
-				border: none;
-				background-color: #333;
-				color: white;
-				font-size: 16px;
-				outline: none;
-			}
-
-			.search-btn {
-				padding: 12px 25px;
-				border-radius: 25px;
-				border: none;
-				background-color: var(--accent-color);
-				color: white;
-				font-size: 16px;
-				cursor: pointer;
-				transition: background 0.3s;
-			}
-			.search-btn:hover {
-				background-color: var(--accent-hover);
-			}
+			.search-wrapper { position: relative; display: flex; width: 100%; max-width: 600px; gap: 10px; }
+			input[type="text"] { flex-grow: 1; padding: 12px 20px; border-radius: 25px; border: none; background-color: #333; color: white; font-size: 16px; outline: none; }
+			.search-btn { padding: 12px 25px; border-radius: 25px; border: none; background-color: var(--accent-color); color: white; font-size: 16px; cursor: pointer; transition: background 0.3s; }
+			.search-btn:hover { background-color: var(--accent-hover); }
 
 			.autocomplete-dropdown {
-				position: absolute;
-				top: 110%;
-				left: 0;
-				right: 100px;
-				background-color: var(--card-bg);
-				border-radius: 10px;
-				box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
-				max-height: 300px;
-				overflow-y: auto;
-				z-index: 1000;
-				display: none;
+				position: absolute; top: 110%; left: 0; right: 100px; background-color: var(--card-bg);
+				border-radius: 10px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5); max-height: 300px; overflow-y: auto; z-index: 1000; display: none;
 			}
-
-			.autocomplete-item {
-				display: flex;
-				align-items: center;
-				padding: 10px;
-				cursor: pointer;
-				border-bottom: 1px solid #333;
-				transition: background 0.2s;
-			}
+			.autocomplete-item { display: flex; align-items: center; padding: 10px; cursor: pointer; border-bottom: 1px solid #333; transition: background 0.2s; }
 			.autocomplete-item:hover { background-color: #333; }
 			.autocomplete-item:last-child { border-bottom: none; }
-			.autocomplete-item img {
-				width: 40px;
-				height: 60px;
-				object-fit: cover;
-				border-radius: 5px;
-				margin-right: 15px;
-			}
+			.autocomplete-item img { width: 40px; height: 60px; object-fit: cover; border-radius: 5px; margin-right: 15px; }
 
 			/* Main Grid */
-			.container {
-				padding: 30px;
-				max-width: 1200px;
-				margin: 0 auto;
-				transition: margin-right 0.3s;
-			}
-			.movies-grid {
-				display: grid;
-				grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-				gap: 25px;
-			}
-
-			.movie-card {
-				background-color: var(--card-bg);
-				border-radius: 10px;
-				overflow: hidden;
-				cursor: pointer;
-				transition: transform 0.3s, box-shadow 0.3s;
-			}
-			.movie-card:hover {
-				transform: translateY(-5px);
-				box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
-			}
-			.movie-card img {
-				width: 100%;
-				height: 300px;
-				object-fit: cover;
-			}
+			.container { padding: 30px; max-width: 1200px; margin: 0 auto; transition: margin-right 0.3s; }
+			.movies-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 25px; }
+			.movie-card { background-color: var(--card-bg); border-radius: 10px; overflow: hidden; cursor: pointer; transition: transform 0.3s, box-shadow 0.3s; }
+			.movie-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5); }
+			.movie-card img { width: 100%; height: 300px; object-fit: cover; }
 			.movie-info { padding: 15px; }
-			.movie-title {
-				margin: 0 0 10px 0;
-				font-size: 16px;
-				white-space: nowrap;
-				overflow: hidden;
-				text-overflow: ellipsis;
-			}
+			.movie-title { margin: 0 0 10px 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 			.movie-year { color: var(--text-muted); font-size: 14px; }
 
 			/* Sidebar (Watchlist) */
-			.sidebar {
-				position: fixed;
-				top: 0;
-				right: -380px; 
-				width: 350px;
-				height: 100vh;
-				background-color: #181818;
-				box-shadow: -5px 0 15px rgba(0, 0, 0, 0.5);
-				transition: right 0.3s ease;
-				z-index: 800;
-				padding: 20px;
-				box-sizing: border-box;
-				overflow-y: auto;
-			}
+			.sidebar { position: fixed; top: 0; right: -380px; width: 350px; height: 100vh; background-color: #181818; box-shadow: -5px 0 15px rgba(0, 0, 0, 0.5); transition: right 0.3s ease; z-index: 800; padding: 20px; box-sizing: border-box; overflow-y: auto; }
 			.sidebar.open { right: 0; }
-
-			.sidebar-header {
-				display: flex;
-				justify-content: space-between;
-				align-items: center;
-				border-bottom: 1px solid #333;
-				padding-bottom: 15px;
-				margin-bottom: 15px;
-			}
+			.sidebar-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding-bottom: 15px; margin-bottom: 15px; }
 			.sidebar-header h2 { margin: 0; font-size: 20px; }
 			.close-sidebar { cursor: pointer; font-size: 24px; color: var(--text-muted); }
 			.close-sidebar:hover { color: white; }
-
-			.sidebar-controls {
-				display: flex;
-				gap: 10px;
-				margin-bottom: 20px;
-			}
-			.sidebar-controls button {
-				flex: 1;
-				padding: 8px;
-				border: none;
-				border-radius: 5px;
-				cursor: pointer;
-				font-weight: bold;
-			}
+			.sidebar-controls { display: flex; gap: 10px; margin-bottom: 20px; }
+			.sidebar-controls button { flex: 1; padding: 8px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
 			.btn-random { background-color: #4caf50; color: white; }
 			.btn-random:hover { background-color: #45a049; }
 			.btn-clear { background-color: var(--accent-color); color: white; }
 			.btn-clear:hover { background-color: var(--accent-hover); }
 
 			/* Voting UI Elements */
-			.voting-section {
-				background-color: #222;
-				padding: 15px;
-				border-radius: 8px;
-				margin-bottom: 20px;
-				text-align: center;
-				border: 1px solid #333;
-			}
-			.voting-section h3 {
-				margin-top: 0;
-				color: #1e90ff;
-				display: flex;
-				justify-content: space-between;
-				align-items: center;
-				font-size: 16px;
-			}
-			.qr-container {
-				background: white;
-				padding: 10px;
-				border-radius: 10px;
-				display: inline-block;
-				margin: 10px 0;
-			}
+			.voting-section { background-color: #222; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; border: 1px solid #333; }
+			.voting-section h3 { margin-top: 0; color: #1e90ff; display: flex; justify-content: space-between; align-items: center; font-size: 16px; }
+			.qr-container { background: white; padding: 10px; border-radius: 10px; display: inline-block; margin: 10px 0; }
 			.vote-stats { font-size: 14px; color: var(--text-muted); margin: 10px 0 0 0; }
 			.vote-leader { color: #ffd700; font-weight: bold; }
 			
 			.watchlist-items { display: flex; flex-direction: column; gap: 15px; }
-			.watch-item {
-				display: flex;
-				gap: 10px;
-				background: #2a2a2a;
-				padding: 10px;
-				border-radius: 8px;
-				cursor: pointer;
-				transition: background 0.2s;
-				align-items: center;
-			}
+			.watch-item { display: flex; gap: 10px; background: #2a2a2a; padding: 10px; border-radius: 8px; cursor: pointer; transition: background 0.2s; align-items: center; }
 			.watch-item:hover { background: #333; }
-			.watch-item img {
-				width: 50px;
-				height: 75px;
-				border-radius: 5px;
-				object-fit: cover;
-			}
-			.watch-item-info {
-				flex: 1;
-				display: flex;
-				flex-direction: column;
-				justify-content: space-between;
-				height: 100%;
-			}
+			.watch-item img { width: 50px; height: 75px; border-radius: 5px; object-fit: cover; }
+			.watch-item-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
 			.watch-item-title { font-size: 14px; margin: 0 0 5px 0; }
 			.item-actions { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
 			.remove-btn { background: none; border: none; color: var(--accent-color); cursor: pointer; font-size: 12px; padding: 0; }
 			.remove-btn:hover { text-decoration: underline; }
 
-			/* Vote controls */
 			.vote-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
-			.vote-btn {
-				background-color: #1e90ff;
-				color: white;
-				border: none;
-				padding: 8px 16px;
-				border-radius: 20px;
-				cursor: pointer;
-				font-size: 14px;
-				font-weight: bold;
-				transition: 0.2s;
-			}
+			.vote-btn { background-color: #1e90ff; color: white; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: bold; transition: 0.2s; }
 			.vote-btn:hover { background-color: #0d7ded; }
 			.vote-btn:disabled { background-color: #555; color: #aaa; cursor: not-allowed; }
-			.vote-count {
-				font-size: 13px;
-				color: #4caf50;
-				font-weight: bold;
-				background: rgba(76, 175, 80, 0.2);
-				padding: 4px 8px;
-				border-radius: 10px;
-			}
+			.vote-count { font-size: 13px; color: #4caf50; font-weight: bold; background: rgba(76, 175, 80, 0.2); padding: 4px 8px; border-radius: 10px; }
 
-			/* ==========================================
-			   NEW: MOBILE VOTE UI (Only for phone users)
-			========================================== */
-			#mobileVoteUI {
-				display: none;
-				padding: 20px;
-				max-width: 600px;
-				margin: 0 auto;
-			}
-			.mobile-header {
-				text-align: center;
-				margin-bottom: 25px;
-				background: var(--card-bg);
-				padding: 20px;
-				border-radius: 15px;
-				box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-			}
+			/* MOBILE VOTE UI */
+			#mobileVoteUI { display: none; padding: 20px; max-width: 600px; margin: 0 auto; }
+			.mobile-header { text-align: center; margin-bottom: 25px; background: var(--card-bg); padding: 20px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
 			.mobile-header h1 { color: #1e90ff; margin-top: 0; font-size: 26px; }
-			.mobile-stats {
-				background: #111;
-				padding: 15px;
-				border-radius: 10px;
-				margin-top: 15px;
-				font-size: 15px;
-			}
-			.mobile-vote-card {
-				display: flex;
-				background: var(--card-bg);
-				border-radius: 12px;
-				margin-bottom: 15px;
-				padding: 12px;
-				gap: 15px;
-				align-items: center;
-				box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-			}
-			.mobile-vote-card img {
-				width: 70px;
-				height: 105px;
-				border-radius: 8px;
-				object-fit: cover;
-			}
-			.mobile-vote-info {
-				flex: 1;
-				display: flex;
-				flex-direction: column;
-				height: 100%;
-				justify-content: space-between;
-			}
+			.mobile-stats { background: #111; padding: 15px; border-radius: 10px; margin-top: 15px; font-size: 15px; }
+			.mobile-vote-card { display: flex; background: var(--card-bg); border-radius: 12px; margin-bottom: 15px; padding: 12px; gap: 15px; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+			.mobile-vote-card img { width: 70px; height: 105px; border-radius: 8px; object-fit: cover; }
+			.mobile-vote-info { flex: 1; display: flex; flex-direction: column; height: 100%; justify-content: space-between; }
 			.mobile-vote-info h3 { margin: 0 0 10px 0; font-size: 18px; line-height: 1.2; }
 			.mobile-actions { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
 
@@ -506,7 +293,7 @@
 		</div>
 
 		<script>
-			// --- BACKEND SETUP ---, api key is free so by having it in plain text doens't do much
+			// --- BACKEND SETUP ---
 			const WORKER_URL = "https://movievotedb.cooperlebor.workers.dev"; 
 			const API_KEY = "bd21c80fcd0eca6ac2f6ca5ef6998686";
 			const BASE_URL = "https://api.themoviedb.org/3";
@@ -516,7 +303,7 @@
 			// Extract Parameters
 			const urlParams = new URLSearchParams(window.location.search);
 			let currentRoom = urlParams.get('room');
-			let isVoteMode = urlParams.get('vote') === 'true'; // Check if mobile voter
+			let isVoteMode = urlParams.get('vote') === 'true'; 
 
 			if (!currentRoom) {
 				currentRoom = Math.random().toString(36).substring(2, 8);
@@ -547,7 +334,11 @@
 			// --- CLOUDFLARE SYNC LOGIC ---
 			async function fetchRoomDataFromCloud() {
 				try {
-					const res = await fetch(`${WORKER_URL}/${currentRoom}`);
+					// We add a timestamp parameter to force the browser NOT to cache the fetch request!
+					const res = await fetch(`${WORKER_URL}/${currentRoom}?_=${Date.now()}`, {
+						cache: 'no-store'
+					});
+					
 					if (res.ok) {
 						const data = await res.json();
 						watchlist = data.watchlist || [];
@@ -583,18 +374,26 @@
 				event.stopPropagation();
 				if (hasVoted) return alert("You have already voted!");
 
-				// Optimistic UI Update
-				movieVotes[movieId] = (movieVotes[movieId] || 0) + 1;
+				// 1. Optimistic UI Update locally for instant feel
+				const idStr = String(movieId);
+				movieVotes[idStr] = (movieVotes[idStr] || 0) + 1;
 				hasVoted = true;
 				localStorage.setItem(`voted_${currentRoom}`, "true");
 				updateUI();
 
+				// 2. Send vote to backend and sync with the absolute truth
 				try {
-					await fetch(`${WORKER_URL}/${currentRoom}/vote`, {
+					const res = await fetch(`${WORKER_URL}/${currentRoom}/vote`, {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ movieId })
+						body: JSON.stringify({ movieId: idStr })
 					});
+					
+					if (res.ok) {
+						const data = await res.json();
+						movieVotes = data.votes; // Synchronize with backend's confirmed votes
+						updateUI();
+					}
 				} catch(e) { console.error("Vote error", e); }
 			}
 
@@ -617,7 +416,8 @@
 				let currentLeaderName = "None";
 
 				watchlist.forEach((movie) => {
-					const votes = movieVotes[movie.id] || 0;
+					// Check both string and int variations to be totally safe
+					const votes = movieVotes[movie.id] || movieVotes[String(movie.id)] || 0;
 					totalVotesCalculated += votes;
 					if (votes > maxVotes) {
 						maxVotes = votes;
@@ -641,7 +441,7 @@
 					}
 
 					watchlist.forEach(movie => {
-						const votes = movieVotes[movie.id] || 0;
+						const votes = movieVotes[movie.id] || movieVotes[String(movie.id)] || 0;
 						const poster = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
 						const item = document.createElement("div");
 						item.classList.add("mobile-vote-card");
@@ -678,7 +478,7 @@
 					}
 
 					watchlist.forEach((movie) => {
-						const votes = movieVotes[movie.id] || 0;
+						const votes = movieVotes[movie.id] || movieVotes[String(movie.id)] || 0;
 						const poster = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
 						const item = document.createElement("div");
 						item.classList.add("watch-item");
