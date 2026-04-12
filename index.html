@@ -42,10 +42,14 @@
 			.header-btn:hover { background-color: #555; }
 
 			/* Search & Autocomplete */
-			.search-wrapper { position: relative; display: flex; width: 100%; max-width: 600px; gap: 10px; }
-			input[type="text"] { flex-grow: 1; padding: 12px 20px; border-radius: 25px; border: none; background-color: #333; color: white; font-size: 16px; outline: none; }
+			.search-wrapper { position: relative; display: flex; flex-wrap: wrap; width: 100%; max-width: 800px; gap: 10px; justify-content: center; }
+			input[type="text"] { flex-grow: 1; min-width: 200px; padding: 12px 20px; border-radius: 25px; border: none; background-color: #333; color: white; font-size: 16px; outline: none; }
 			.search-btn { padding: 12px 25px; border-radius: 25px; border: none; background-color: var(--accent-color); color: white; font-size: 16px; cursor: pointer; transition: background 0.3s; }
 			.search-btn:hover { background-color: var(--accent-hover); }
+			
+			/* New Icon / Action Buttons for Random & Sort */
+			.icon-btn { padding: 12px 20px; border-radius: 25px; border: none; background-color: #333; color: white; font-size: 15px; cursor: pointer; transition: background 0.3s; font-weight: bold; white-space: nowrap; }
+			.icon-btn:hover { background-color: #555; }
 
 			.autocomplete-dropdown { position: absolute; top: 110%; left: 0; right: 100px; background-color: var(--card-bg); border-radius: 10px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5); max-height: 300px; overflow-y: auto; z-index: 1000; display: none; }
 			.autocomplete-item { display: flex; align-items: center; padding: 10px; cursor: pointer; border-bottom: 1px solid #333; transition: background 0.2s; }
@@ -169,6 +173,8 @@
 				<div class="search-wrapper">
 					<input type="text" id="searchInput" placeholder="Search for a movie (e.g. Inception)..." autocomplete="off" />
 					<button class="search-btn" onclick="executeSearch()">Search</button>
+					<button class="icon-btn" onclick="discoverRandomMovies()" title="Pull up random movies">🎲 Random</button>
+					<button class="icon-btn" id="sortBtn" onclick="sortMoviesAZ()" title="Sort displayed movies">Sort A-Z</button>
 					<div class="autocomplete-dropdown" id="autocompleteDropdown"></div>
 				</div>
 			</header>
@@ -611,6 +617,10 @@
 				const modal = document.getElementById("movieModal");
 				const sidebar = document.getElementById("sidebar");
 
+				// State for sorting & tracking what is currently on the screen
+				window.currentDisplayedMovies = [];
+				window.isSortedAZ = false;
+
 				searchInput.addEventListener("input", (e) => {
 					clearTimeout(searchTimeout);
 					const query = e.target.value.trim();
@@ -619,7 +629,7 @@
 				});
 
 				searchInput.addEventListener("keypress", (e) => {
-					if (e.key === "Enter") { autocompleteDropdown.style.display = "none"; executeSearch(); }
+					if (e.key === "Enter") { autocompleteDropdown.style.display = "none"; window.executeSearch(); }
 				});
 
 				document.addEventListener("click", (e) => {
@@ -650,14 +660,15 @@
 						item.onclick = () => {
 							searchInput.value = movie.title;
 							autocompleteDropdown.style.display = "none";
-							executeSearch();
+							window.executeSearch();
 						};
 						autocompleteDropdown.appendChild(item);
 					});
 					autocompleteDropdown.style.display = "block";
 				}
 
-				async function executeSearch() {
+				// Modified Execute Search tracking the current state
+				window.executeSearch = async function() {
 					autocompleteDropdown.style.display = "none";
 					const query = searchInput.value.trim();
 					if (!query) return;
@@ -666,8 +677,52 @@
 					try {
 						const response = await fetch(`${BASE_URL}/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(query)}`);
 						const data = await response.json();
-						displayMovies(data.results);
+						
+						// Store for sorting
+						window.currentDisplayedMovies = data.results;
+						window.isSortedAZ = false;
+						document.getElementById("sortBtn").innerText = "Sort A-Z";
+						
+						displayMovies(window.currentDisplayedMovies);
 					} catch (error) { moviesGrid.innerHTML = '<div class="status-msg">Error fetching results.</div>'; }
+				}
+				
+				// Pull Up Random Movies Function
+				window.discoverRandomMovies = async function() {
+					autocompleteDropdown.style.display = "none";
+					searchInput.value = "";
+					moviesGrid.innerHTML = '<div class="status-msg">Finding random movies...</div>';
+					try {
+						// TMDB allows pagination up to 500 max. Fetching from top 10,000 most popular ensures good results.
+						const randomPage = Math.floor(Math.random() * 500) + 1;
+						const response = await fetch(`${BASE_URL}/discover/movie?api_key=${API_KEY}&language=en-US&sort_by=popularity.desc&page=${randomPage}`);
+						const data = await response.json();
+						
+						window.currentDisplayedMovies = data.results;
+						window.isSortedAZ = false;
+						document.getElementById("sortBtn").innerText = "Sort A-Z";
+						
+						displayMovies(window.currentDisplayedMovies);
+					} catch (error) { moviesGrid.innerHTML = '<div class="status-msg">Error finding random movies.</div>'; }
+				}
+
+				// Sort A-Z Function
+				window.sortMoviesAZ = function() {
+					if (!window.currentDisplayedMovies || window.currentDisplayedMovies.length === 0) return;
+
+					if (!window.isSortedAZ) {
+						// Sort A - Z
+						window.currentDisplayedMovies.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
+						window.isSortedAZ = true;
+						document.getElementById("sortBtn").innerText = "Sort Z-A";
+					} else {
+						// Sort Z - A
+						window.currentDisplayedMovies.sort((a, b) => (b.title || "").localeCompare(a.title || ""));
+						window.isSortedAZ = false;
+						document.getElementById("sortBtn").innerText = "Sort A-Z";
+					}
+					
+					displayMovies(window.currentDisplayedMovies);
 				}
 
 				function displayMovies(movies) {
