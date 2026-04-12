@@ -63,13 +63,19 @@
 			.movie-title { margin: 0 0 10px 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 			.movie-year { color: var(--text-muted); font-size: 14px; }
 
-			/* Sidebar (Watchlist) */
+			/* Sidebar (Watchlist & Master List) */
 			.sidebar { position: fixed; top: 0; right: -380px; width: 350px; height: 100vh; background-color: #181818; box-shadow: -5px 0 15px rgba(0, 0, 0, 0.5); transition: right 0.3s ease; z-index: 800; padding: 20px; box-sizing: border-box; overflow-y: auto; }
 			.sidebar.open { right: 0; }
 			.sidebar-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding-bottom: 15px; margin-bottom: 15px; }
 			.sidebar-header h2 { margin: 0; font-size: 20px; }
 			.close-sidebar { cursor: pointer; font-size: 24px; color: var(--text-muted); }
 			.close-sidebar:hover { color: white; }
+			
+			/* Sidebar Tabs */
+			.sidebar-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+			.tab-btn { flex: 1; padding: 10px; background-color: #333; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+			.tab-btn.active { background-color: var(--accent-color); }
+			
 			.sidebar-controls { display: flex; gap: 10px; margin-bottom: 20px; }
 			.sidebar-controls button { flex: 1; padding: 8px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
 			.btn-random { background-color: #4caf50; color: white; }
@@ -100,7 +106,7 @@
 			.vote-btn:disabled { background-color: #555; color: #aaa; cursor: not-allowed; }
 			.vote-count { font-size: 13px; color: #4caf50; font-weight: bold; background: rgba(76, 175, 80, 0.2); padding: 4px 8px; border-radius: 10px; }
 
-			/* MOBILE VOTE UI (Only for phone users) */
+			/* MOBILE VOTE UI */
 			#mobileVoteUI { display: none; padding: 20px; max-width: 600px; margin: 0 auto; }
 			.mobile-header { text-align: center; margin-bottom: 25px; background: var(--card-bg); padding: 20px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
 			.mobile-header h1 { color: #1e90ff; margin-top: 0; font-size: 26px; }
@@ -125,6 +131,7 @@
 			.play-btn:hover { background-color: var(--accent-hover); transform: scale(1.05); }
 			.list-toggle-btn { background-color: #333; color: white; border: 1px solid #555; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-size: 14px; transition: 0.3s; margin-bottom: 0; }
 			.list-toggle-btn.added { background-color: #4caf50; border-color: #4caf50; }
+			.master-btn.added { background-color: #1e90ff; border-color: #1e90ff; }
 			.stats { display: flex; gap: 15px; color: var(--text-muted); font-size: 14px; margin-bottom: 20px; }
 			.score { color: #ffd700; font-weight: bold; }
 			.overview { line-height: 1.6; margin-bottom: 25px; font-size: 15px; }
@@ -157,7 +164,7 @@
 			<header>
 				<div class="header-top">
 					<h1>Movie Finder</h1>
-					<button class="header-btn" onclick="toggleSidebar()" id="listCounterBtn">My List (0)</button>
+					<button class="header-btn" onclick="toggleSidebar()" id="listCounterBtn">Lists</button>
 				</div>
 				<div class="search-wrapper">
 					<input type="text" id="searchInput" placeholder="Search for a movie (e.g. Inception)..." autocomplete="off" />
@@ -172,34 +179,52 @@
 				</div>
 			</div>
 
-			<!-- Sidebar / Watchlist -->
+			<!-- Sidebar / Watchlists -->
 			<div class="sidebar" id="sidebar">
 				<div class="sidebar-header">
-					<h2>My Watchlist</h2>
+					<h2>Watchlists</h2>
 					<span class="close-sidebar" onclick="toggleSidebar()">&times;</span>
 				</div>
 				
-				<div class="sidebar-controls">
-					<button class="btn-random" onclick="pickRandomMovie()">🎲 Random</button>
-					<button class="btn-clear" onclick="clearWatchlist()">🗑️ Clear All</button>
+				<div class="sidebar-tabs">
+					<button class="tab-btn active" id="tabRoomBtn" onclick="switchTab('room')">Room Poll</button>
+					<button class="tab-btn" id="tabMasterBtn" onclick="switchTab('master')">Global Master</button>
 				</div>
 
-				<div class="voting-section" id="votingSection" style="display: none;">
-					<h3>
-						📊 Movie Polling
-						<button class="btn-clear" onclick="resetAllVotes()" style="font-size: 11px; padding: 5px 10px;">Reset Votes</button>
-					</h3>
-					<div class="qr-container">
-						<img id="qrCodeImg" src="" alt="Scan to Vote" width="130" height="130" />
+				<!-- TAB 1: ROOM / VOTING LIST -->
+				<div id="roomListWrapper">
+					<div class="sidebar-controls">
+						<button class="btn-random" onclick="pickRandomMovie('room')">🎲 Random</button>
+						<button class="btn-clear" onclick="clearWatchlist()">🗑️ Clear Room</button>
 					</div>
-					<p style="font-size:11px; color:#aaa; margin: 0 0 10px 0;">Scan to open on phone and vote!</p>
-					<div class="vote-stats">
-						<div>Total Votes Cast: <span id="totalVotesText" style="color:white; font-weight:bold;">0</span></div>
-						<div style="margin-top:5px;">Current Leader: <span id="voteLeaderText" class="vote-leader">None</span></div>
+
+					<div class="voting-section" id="votingSection" style="display: none;">
+						<h3>
+							📊 Movie Polling
+							<button class="btn-clear" onclick="resetAllVotes()" style="font-size: 11px; padding: 5px 10px;">Reset Votes</button>
+						</h3>
+						<div class="qr-container">
+							<img id="qrCodeImg" src="" alt="Scan to Vote" width="130" height="130" />
+						</div>
+						<p style="font-size:11px; color:#aaa; margin: 0 0 10px 0;">Scan to open on phone and vote!</p>
+						<div class="vote-stats">
+							<div>Total Votes Cast: <span id="totalVotesText" style="color:white; font-weight:bold;">0</span></div>
+							<div style="margin-top:5px;">Current Leader: <span id="voteLeaderText" class="vote-leader">None</span></div>
+						</div>
 					</div>
+
+					<div class="watchlist-items" id="watchlistItems"></div>
 				</div>
 
-				<div class="watchlist-items" id="watchlistItems"></div>
+				<!-- TAB 2: MASTER LIST -->
+				<div id="masterListWrapper" style="display: none;">
+					<p style="font-size:12px; color:var(--text-muted); margin-top:0;">This is a global shared list. Anything added here stays here forever.</p>
+					<div class="sidebar-controls">
+						<button class="btn-random" style="background:#1e90ff" onclick="copyMasterToRoom()">📥 Copy to Room</button>
+						<button class="btn-clear" onclick="clearMasterList()">🗑️ Clear Master</button>
+					</div>
+					<div class="watchlist-items" id="masterListItems"></div>
+				</div>
 			</div>
 		</div>
 
@@ -230,7 +255,8 @@
 						<button class="play-btn" onclick="playMovie()">
 							<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z" /></svg> Play Now
 						</button>
-						<button class="list-toggle-btn" id="modalListBtn" onclick="toggleCurrentMovieInList()">+ Add to List</button>
+						<button class="list-toggle-btn" id="modalListBtn" onclick="toggleCurrentMovieInList('room')">+ Add to Room</button>
+						<button class="list-toggle-btn master-btn" id="modalMasterBtn" onclick="toggleCurrentMovieInList('master')">+ Add to Master</button>
 					</div>
 					<div class="stats">
 						<span id="modalYear">2023</span>
@@ -291,43 +317,73 @@
 			}
 
 			// Initialize State
-			let watchlist = [];
+			let watchlist = []; // Room specific
+			let masterList = []; // Global
 			let movieVotes = {};
 			let hasVoted = localStorage.getItem(`voted_${currentRoom}`) === "true";
 			
 			let currentOpenMovie = null;
 			let searchTimeout = null;
+			let currentTab = 'room';
 
 			// Start the app
 			setupVotingSystem();
 			fetchRoomDataFromCloud(); 
+			if(!isVoteMode) fetchMasterListFromCloud();
 			
 			// Poll the server every 2 seconds to stay live
-			setInterval(fetchRoomDataFromCloud, 2000);
+			setInterval(() => {
+				fetchRoomDataFromCloud();
+				if(!isVoteMode) fetchMasterListFromCloud();
+			}, 2000);
+
+			// --- UI TAB SWITCHER ---
+			function switchTab(tab) {
+				currentTab = tab;
+				if(tab === 'room') {
+					document.getElementById('tabRoomBtn').classList.add('active');
+					document.getElementById('tabMasterBtn').classList.remove('active');
+					document.getElementById('roomListWrapper').style.display = 'block';
+					document.getElementById('masterListWrapper').style.display = 'none';
+				} else {
+					document.getElementById('tabMasterBtn').classList.add('active');
+					document.getElementById('tabRoomBtn').classList.remove('active');
+					document.getElementById('masterListWrapper').style.display = 'block';
+					document.getElementById('roomListWrapper').style.display = 'none';
+				}
+			}
 
 			// --- CLOUDFLARE SYNC LOGIC ---
 			async function fetchRoomDataFromCloud() {
 				try {
-					// Add timestamp to FORCE bypassing the mobile browser cache
 					const res = await fetch(`${WORKER_URL}/${currentRoom}?_=${Date.now()}`, { cache: 'no-store' });
-					
 					if (res.ok) {
 						const data = await res.json();
 						watchlist = data.watchlist || [];
 						movieVotes = data.votes || {};
 
-						// Handle Host Resets instantly for all clients
 						const localResetToken = localStorage.getItem(`resetToken_${currentRoom}`);
 						if (data.resetToken && String(data.resetToken) !== String(localResetToken)) {
 							hasVoted = false; 
 							localStorage.removeItem(`voted_${currentRoom}`);
 							localStorage.setItem(`resetToken_${currentRoom}`, String(data.resetToken));
 						}
-
 						updateUI();
-						if(!isVoteMode) updateModalListButton();
+						if(!isVoteMode) updateModalButtons();
 					}
 				} catch (err) { console.error("Error fetching room data", err); }
+			}
+
+			async function fetchMasterListFromCloud() {
+				try {
+					const res = await fetch(`${WORKER_URL}/MASTER_LIST?_=${Date.now()}`, { cache: 'no-store' });
+					if (res.ok) {
+						const data = await res.json();
+						masterList = data.watchlist || [];
+						updateMasterUI();
+						updateModalButtons();
+					}
+				} catch (err) { console.error("Error fetching master list", err); }
 			}
 
 			async function syncWatchlistToCloud() {
@@ -341,29 +397,62 @@
 				} catch (err) { console.error("Error syncing watchlist", err); }
 			}
 
+			async function syncMasterListToCloud() {
+				updateMasterUI();
+				try {
+					await fetch(`${WORKER_URL}/MASTER_LIST/sync`, {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ watchlist: masterList })
+					});
+				} catch (err) { console.error("Error syncing master list", err); }
+			}
+
+			// --- MASTER LIST SPECIFIC LOGIC ---
+			function copyMasterToRoom() {
+				if(masterList.length === 0) return alert("Master list is empty!");
+				
+				// Push movies that aren't already in the room
+				masterList.forEach(m => {
+					if(!watchlist.some(w => w.id === m.id)) {
+						watchlist.push({...m});
+					}
+				});
+				
+				syncWatchlistToCloud();
+				alert("Successfully copied Master List to your Room!");
+				switchTab('room');
+			}
+
+			function clearMasterList() {
+				if (masterList.length === 0) return alert("Master list is already empty.");
+				if (confirm("Are you sure you want to clear the Global Master List for EVERYONE?")) {
+					masterList = [];
+					syncMasterListToCloud();
+					if (currentOpenMovie) updateModalButtons();
+				}
+			}
+
 			// --- VOTING LOGIC ---
 			async function castVote(event, movieId) {
 				event.stopPropagation();
 				if (hasVoted) return alert("You have already voted!");
 
-				// 1. Optimistic UI Update locally for instant feel
 				const idStr = String(movieId);
 				movieVotes[idStr] = (movieVotes[idStr] || 0) + 1;
 				hasVoted = true;
 				localStorage.setItem(`voted_${currentRoom}`, "true");
 				updateUI();
 
-				// 2. Send vote to backend
 				try {
 					const res = await fetch(`${WORKER_URL}/${currentRoom}/vote`, {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
 						body: JSON.stringify({ movieId: idStr })
 					});
-					
 					if (res.ok) {
 						const data = await res.json();
-						movieVotes = data.votes; // Resync with confirmed votes
+						movieVotes = data.votes; 
 						updateUI();
 					}
 				} catch(e) { console.error("Vote error", e); }
@@ -371,18 +460,15 @@
 
 			async function resetAllVotes() {
 				if(confirm("Clear all votes and let everyone vote again?")) {
-					// Instantly clear for host
 					movieVotes = {};
 					hasVoted = false;
 					localStorage.removeItem(`voted_${currentRoom}`);
 					updateUI();
 
-					// Send reset command to backend
 					try {
 						const res = await fetch(`${WORKER_URL}/${currentRoom}/reset`, { method: 'POST' });
 						if(res.ok) {
 							const data = await res.json();
-							// Make sure the host saves the new token so they don't double reset
 							localStorage.setItem(`resetToken_${currentRoom}`, String(data.resetToken));
 						}
 					} 
@@ -390,14 +476,13 @@
 				}
 			}
 
-			// --- UI UPDATER (Handles Both Views) ---
+			// --- UI UPDATERS ---
 			function updateUI() {
 				let totalVotesCalculated = 0;
 				let maxVotes = 0;
 				let currentLeaderName = "None";
 
 				watchlist.forEach((movie) => {
-					// Safely pull votes using stringified ID
 					const votes = movieVotes[String(movie.id)] || 0;
 					totalVotesCalculated += votes;
 					if (votes > maxVotes) {
@@ -443,8 +528,8 @@
 					});
 
 				} else {
-					// 💻 Render Desktop Sidebar View
-					document.getElementById("listCounterBtn").innerText = `My List (${watchlist.length})`;
+					// 💻 Render Desktop Room View
+					document.getElementById("listCounterBtn").innerText = `Lists (${watchlist.length})`;
 					document.getElementById("totalVotesText").innerText = totalVotesCalculated;
 					document.getElementById("voteLeaderText").innerText = currentLeaderName;
 
@@ -454,7 +539,7 @@
 					votingSection.style.display = watchlist.length > 0 ? "block" : "none";
 
 					if (watchlist.length === 0) {
-						listContainer.innerHTML = '<div style="color: gray; text-align:center; margin-top:20px;">No movies saved yet.</div>';
+						listContainer.innerHTML = '<div style="color: gray; text-align:center; margin-top:20px;">Room list is empty.</div>';
 						return;
 					}
 
@@ -473,7 +558,7 @@
 									<span style="font-size: 12px; color: var(--text-muted);">${movie.year}</span>
 								</div>
 								<div class="item-actions">
-									<button class="remove-btn" onclick="removeFromWatchlist(event, ${movie.id})">Remove</button>
+									<button class="remove-btn" onclick="removeFromList(event, ${movie.id}, 'room')">Remove</button>
 								</div>
 							</div>
 							<div class="vote-controls">
@@ -485,6 +570,37 @@
 						listContainer.appendChild(item);
 					});
 				}
+			}
+
+			function updateMasterUI() {
+				if(isVoteMode) return;
+				const listContainer = document.getElementById("masterListItems");
+				listContainer.innerHTML = "";
+
+				if (masterList.length === 0) {
+					listContainer.innerHTML = '<div style="color: gray; text-align:center; margin-top:20px;">Master list is empty.</div>';
+					return;
+				}
+
+				masterList.forEach((movie) => {
+					const poster = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
+					const item = document.createElement("div");
+					item.classList.add("watch-item");
+					item.onclick = () => openMovieDetails(movie.id);
+					
+					item.innerHTML = `
+						<img src="${poster}" onerror="this.onerror=null; this.src='${FALLBACK_IMG}';">
+						<div class="watch-item-info">
+							<div>
+								<h4 class="watch-item-title">${movie.title}</h4>
+								<span style="font-size: 12px; color: var(--text-muted);">${movie.year}</span>
+							</div>
+							<div class="item-actions">
+								<button class="remove-btn" onclick="removeFromList(event, ${movie.id}, 'master')">Remove</button>
+							</div>
+						</div>`;
+					listContainer.appendChild(item);
+				});
 			}
 
 			// --- SEARCH, SIDEBAR & MODAL LOGIC (Only runs for Host) ---
@@ -585,34 +701,49 @@
 
 			function toggleSidebar() { document.getElementById("sidebar").classList.toggle("open"); }
 
-			function toggleCurrentMovieInList() {
+			function toggleCurrentMovieInList(targetList) {
 				if (!currentOpenMovie) return;
-				const index = watchlist.findIndex((m) => m.id === currentOpenMovie.id);
-				if (index === -1) {
-					watchlist.push({ id: currentOpenMovie.id, title: currentOpenMovie.title, poster_path: currentOpenMovie.poster_path, year: currentOpenMovie.release_date ? currentOpenMovie.release_date.substring(0, 4) : "N/A" });
+				const movieObj = { 
+					id: currentOpenMovie.id, 
+					title: currentOpenMovie.title, 
+					poster_path: currentOpenMovie.poster_path, 
+					year: currentOpenMovie.release_date ? currentOpenMovie.release_date.substring(0, 4) : "N/A" 
+				};
+
+				if(targetList === 'room') {
+					const index = watchlist.findIndex((m) => m.id === currentOpenMovie.id);
+					if (index === -1) { watchlist.push(movieObj); } 
+					else { watchlist.splice(index, 1); delete movieVotes[String(currentOpenMovie.id)]; }
+					syncWatchlistToCloud();
 				} else {
-					watchlist.splice(index, 1);
-					delete movieVotes[String(currentOpenMovie.id)];
+					const index = masterList.findIndex((m) => m.id === currentOpenMovie.id);
+					if (index === -1) { masterList.push(movieObj); } 
+					else { masterList.splice(index, 1); }
+					syncMasterListToCloud();
 				}
-				syncWatchlistToCloud();
-				updateModalListButton();
+				updateModalButtons();
 			}
 
-			function removeFromWatchlist(event, id) {
+			function removeFromList(event, id, targetList) {
 				event.stopPropagation();
-				watchlist = watchlist.filter((m) => m.id !== id);
-				delete movieVotes[String(id)];
-				syncWatchlistToCloud();
-				if (currentOpenMovie && currentOpenMovie.id === id) updateModalListButton();
+				if(targetList === 'room') {
+					watchlist = watchlist.filter((m) => m.id !== id);
+					delete movieVotes[String(id)];
+					syncWatchlistToCloud();
+				} else {
+					masterList = masterList.filter((m) => m.id !== id);
+					syncMasterListToCloud();
+				}
+				if (currentOpenMovie && currentOpenMovie.id === id) updateModalButtons();
 			}
 
 			function clearWatchlist() {
 				if (watchlist.length === 0) return alert("Your list is already empty.");
-				if (confirm("Are you sure you want to clear all movies? This will reset all votes too.")) {
+				if (confirm("Are you sure you want to clear the room? This will reset all votes too.")) {
 					watchlist = [];
 					movieVotes = {};
 					syncWatchlistToCloud();
-					if (currentOpenMovie) updateModalListButton();
+					if (currentOpenMovie) updateModalButtons();
 				}
 			}
 
@@ -622,16 +753,32 @@
 				if (window.innerWidth < 600) toggleSidebar();
 			}
 
-			function updateModalListButton() {
+			function updateModalButtons() {
 				if (!currentOpenMovie) return;
-				const btn = document.getElementById("modalListBtn");
-				const isInList = watchlist.some((m) => m.id === currentOpenMovie.id);
-				if (isInList) { btn.innerText = "✓ Added to List"; btn.classList.add("added"); } 
-				else { btn.innerText = "+ Add to List"; btn.classList.remove("added"); }
+				
+				// Room List Button
+				const roomBtn = document.getElementById("modalListBtn");
+				if (watchlist.some((m) => m.id === currentOpenMovie.id)) { 
+					roomBtn.innerText = "✓ Added to Room"; 
+					roomBtn.classList.add("added"); 
+				} else { 
+					roomBtn.innerText = "+ Add to Room"; 
+					roomBtn.classList.remove("added"); 
+				}
+
+				// Master List Button
+				const masterBtn = document.getElementById("modalMasterBtn");
+				if (masterList.some((m) => m.id === currentOpenMovie.id)) { 
+					masterBtn.innerText = "✓ Added to Master"; 
+					masterBtn.classList.add("added"); 
+				} else { 
+					masterBtn.innerText = "+ Add to Master"; 
+					masterBtn.classList.remove("added"); 
+				}
 			}
 
 			async function openMovieDetails(movieId) {
-				if(isVoteMode) return;
+				if(isVoteMode) return; 
 				try {
 					const response = await fetch(`${BASE_URL}/movie/${movieId}?api_key=${API_KEY}&append_to_response=watch/providers`);
 					const movie = await response.json();
@@ -644,7 +791,7 @@
 					document.getElementById("modalOverview").innerText = movie.overview || "No description available.";
 					document.getElementById("modalImg").src = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
 					
-					updateModalListButton();
+					updateModalButtons();
 
 					const providersContainer = document.getElementById("modalProviders");
 					providersContainer.innerHTML = "";
