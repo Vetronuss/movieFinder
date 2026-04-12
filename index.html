@@ -1,656 +1,944 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Movie Search & Streaming</title>
-    <style>
-        :root {
-            --bg-color: #121212;
-            --card-bg: #1e1e1e;
-            --text-color: #ffffff;
-            --accent-color: #e50914;
-            --accent-hover: #b80710;
-            --text-muted: #b3b3b3;
-            --placeholder-img: 'https://via.placeholder.com/500x750/333333/ffffff?text=No+Image';
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            margin: 0;
-            padding: 0;
-            overflow-x: hidden;
-        }
-
-        /* Header & Navigation */
-        header {
-            background-color: var(--card-bg);
-            padding: 15px 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-            position: relative;
-            z-index: 500;
-        }
-
-        .header-top {
-            display: flex;
-            justify-content: space-between;
-            width: 100%;
-            max-width: 1200px;
-            align-items: center;
-            margin-bottom: 15px;
-        }
-
-        h1 { margin: 0; color: var(--accent-color); font-size: 24px; }
-
-        .header-btn {
-            background-color: #333; color: white; border: none;
-            padding: 10px 15px; border-radius: 5px; cursor: pointer;
-            font-weight: bold; transition: background 0.3s;
-        }
-        .header-btn:hover { background-color: #555; }
-
-        /* Search & Autocomplete */
-        .search-wrapper {
-            position: relative; display: flex;
-            width: 100%; max-width: 600px; gap: 10px;
-        }
-
-        input[type="text"] {
-            flex-grow: 1; padding: 12px 20px; border-radius: 25px;
-            border: none; background-color: #333; color: white;
-            font-size: 16px; outline: none;
-        }
-
-        .search-btn {
-            padding: 12px 25px; border-radius: 25px; border: none;
-            background-color: var(--accent-color); color: white;
-            font-size: 16px; cursor: pointer; transition: background 0.3s;
-        }
-        .search-btn:hover { background-color: var(--accent-hover); }
-
-        .autocomplete-dropdown {
-            position: absolute; top: 110%; left: 0; right: 100px; 
-            background-color: var(--card-bg); border-radius: 10px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.5); max-height: 300px;
-            overflow-y: auto; z-index: 1000; display: none;
-        }
-
-        .autocomplete-item {
-            display: flex; align-items: center; padding: 10px;
-            cursor: pointer; border-bottom: 1px solid #333; transition: background 0.2s;
-        }
-        .autocomplete-item:hover { background-color: #333; }
-        .autocomplete-item:last-child { border-bottom: none; }
-        
-        .autocomplete-item img {
-            width: 40px; height: 60px; object-fit: cover;
-            border-radius: 5px; margin-right: 15px;
-        }
-
-        /* Main Grid */
-        .container { padding: 30px; max-width: 1200px; margin: 0 auto; transition: margin-right 0.3s; }
-        .movies-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 25px; }
-
-        .movie-card {
-            background-color: var(--card-bg); border-radius: 10px;
-            overflow: hidden; cursor: pointer; transition: transform 0.3s, box-shadow 0.3s;
-        }
-        .movie-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
-        .movie-card img { width: 100%; height: 300px; object-fit: cover; }
-        .movie-info { padding: 15px; }
-        .movie-title { margin: 0 0 10px 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .movie-year { color: var(--text-muted); font-size: 14px; }
-
-        /* Sidebar (Watchlist) */
-        .sidebar {
-            position: fixed; top: 0; right: -350px; width: 310px; height: 100vh;
-            background-color: #181818; box-shadow: -5px 0 15px rgba(0,0,0,0.5);
-            transition: right 0.3s ease; z-index: 800; padding: 20px;
-            box-sizing: border-box; overflow-y: auto;
-        }
-        .sidebar.open { right: 0; }
-        
-        .sidebar-header {
-            display: flex; justify-content: space-between; align-items: center;
-            border-bottom: 1px solid #333; padding-bottom: 15px; margin-bottom: 15px;
-        }
-        .sidebar-header h2 { margin: 0; font-size: 20px; }
-        .close-sidebar { cursor: pointer; font-size: 24px; color: var(--text-muted); }
-        .close-sidebar:hover { color: white; }
-
-        .sidebar-controls { display: flex; gap: 10px; margin-bottom: 20px; }
-        .sidebar-controls button { flex: 1; padding: 8px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
-        .btn-random { background-color: #4CAF50; color: white; }
-        .btn-random:hover { background-color: #45a049; }
-        .btn-clear { background-color: var(--accent-color); color: white; }
-        .btn-clear:hover { background-color: var(--accent-hover); }
-
-        .watchlist-items { display: flex; flex-direction: column; gap: 15px; }
-        .watch-item {
-            display: flex; gap: 10px; background: #2a2a2a; padding: 10px;
-            border-radius: 8px; cursor: pointer; transition: background 0.2s;
-        }
-        .watch-item:hover { background: #333; }
-        .watch-item img { width: 50px; height: 75px; border-radius: 5px; object-fit: cover; }
-        .watch-item-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-        .watch-item-title { font-size: 14px; margin: 0; }
-        .remove-btn {
-            align-self: flex-start; background: none; border: none;
-            color: var(--accent-color); cursor: pointer; font-size: 12px; padding: 0; margin-top: 5px;
-        }
-        .remove-btn:hover { text-decoration: underline; }
-
-        /* Modal Styles */
-        .modal {
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background-color: rgba(0,0,0,0.85); z-index: 2000; justify-content: center;
-            align-items: center; padding: 20px; box-sizing: border-box;
-        }
-        .modal-content {
-            background-color: var(--card-bg); border-radius: 15px; max-width: 800px;
-            width: 100%; max-height: 90vh; overflow-y: auto; position: relative;
-            display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-        }
-        @media(min-width: 600px) { .modal-content { flex-direction: row; } }
-        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 30px; color: white; cursor: pointer; z-index: 10; }
-        .modal-img { width: 100%; max-width: 300px; object-fit: cover; border-radius: 15px 0 0 15px; }
-        @media(max-width: 599px) { .modal-img { max-width: 100%; border-radius: 15px 15px 0 0; } }
-        
-        .modal-details { padding: 30px; flex-grow: 1; }
-        .modal-details h2 { margin-top: 0; margin-bottom: 10px; }
-        
-        .modal-actions { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
-
-        .play-btn {
-            background-color: var(--accent-color); color: white; border: none;
-            padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 15px;
-            font-weight: bold; display: inline-flex; align-items: center; gap: 8px;
-            transition: 0.3s; box-shadow: 0 4px 10px rgba(229, 9, 20, 0.3);
-        }
-        .play-btn:hover { background-color: var(--accent-hover); transform: scale(1.05); }
-
-        .list-toggle-btn {
-            background-color: #333; color: white; border: 1px solid #555;
-            padding: 8px 15px; border-radius: 20px; cursor: pointer; font-size: 14px;
-            transition: 0.3s; margin-bottom: 0;
-        }
-        .list-toggle-btn.added { background-color: #4CAF50; border-color: #4CAF50; }
-
-        .stats { display: flex; gap: 15px; color: var(--text-muted); font-size: 14px; margin-bottom: 20px; }
-        .score { color: #ffd700; font-weight: bold; }
-        .overview { line-height: 1.6; margin-bottom: 25px; font-size: 15px; }
-        
-        .watch-section { background-color: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; }
-        .watch-section h3 { margin-top: 0; font-size: 16px; color: var(--accent-color); }
-        .providers { display: flex; flex-wrap: wrap; gap: 10px; }
-        .provider {
-            display: flex; align-items: center; gap: 8px; background-color: #333;
-            padding: 8px 12px; border-radius: 20px; text-decoration: none; color: white;
-            font-size: 14px; transition: background 0.2s;
-        }
-        .provider:hover { background-color: #444; }
-        .provider img { width: 20px; height: 20px; border-radius: 5px; }
-
-        .status-msg { text-align: center; color: var(--text-muted); grid-column: 1 / -1; font-size: 18px; padding: 40px;}
-
-        /* Vidking Player Fullscreen Overlay */
-        .player-overlay {
-            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-            background-color: black; z-index: 9999; display: none; flex-direction: column;
-        }
-        
-        .player-header {
-            position: absolute; top: 0; left: 0; width: 100%; padding: 20px;
-            background: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent);
-            display: flex; justify-content: space-between; box-sizing: border-box;
-            z-index: 10; transition: opacity 0.5s ease;
-        }
-
-        .player-btn {
-            background-color: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2);
-            padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 16px;
-            backdrop-filter: blur(5px); transition: all 0.3s; display: flex; align-items: center; gap: 8px;
-        }
-        .player-btn:hover { background-color: rgba(255,255,255,0.3); transform: scale(1.05); }
-
-        .player-settings-panel {
-            position: absolute; top: 75px; right: 20px; background-color: var(--card-bg);
-            padding: 20px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.9);
-            display: none; z-index: 11; color: white; width: 250px; border: 1px solid #333;
-        }
-        .player-settings-panel h4 { margin-top: 0; margin-bottom: 15px; color: var(--accent-color); font-size: 18px; }
-        .player-settings-panel label { font-size: 14px; color: var(--text-muted); }
-        .player-settings-panel select {
-            background: #333; color: white; border: 1px solid #555; padding: 8px;
-            border-radius: 5px; width: 100%; margin-top: 5px; margin-bottom: 15px; outline: none;
-        }
-        .checkbox-label { display: flex; align-items: center; gap: 10px; color: white !important; cursor: pointer; margin-bottom: 15px; }
-        .apply-settings-btn {
-            width: 100%; background: var(--accent-color); color: white; border: none;
-            padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s;
-        }
-        .apply-settings-btn:hover { background: var(--accent-hover); }
-
-        #vidkingFrame { width: 100%; height: 100%; border: none; }
-
-    </style>
-</head>
-<body>
-
-    <header>
-        <div class="header-top">
-            <h1>Movie Finder</h1>
-            <button class="header-btn" onclick="toggleSidebar()" id="listCounterBtn">My List (0)</button>
-        </div>
-        <div class="search-wrapper">
-            <input type="text" id="searchInput" placeholder="Search for a movie (e.g. Inception)..." autocomplete="off">
-            <button class="search-btn" onclick="executeSearch()">Search</button>
-            <div class="autocomplete-dropdown" id="autocompleteDropdown"></div>
-        </div>
-    </header>
-
-    <div class="container" id="mainContainer">
-        <div class="movies-grid" id="moviesGrid">
-            <div class="status-msg">Search for a movie to get started</div>
-        </div>
-    </div>
-
-    <!-- Sidebar / Watchlist -->
-    <div class="sidebar" id="sidebar">
-        <div class="sidebar-header">
-            <h2>My Watchlist</h2>
-            <span class="close-sidebar" onclick="toggleSidebar()">&times;</span>
-        </div>
-        <div class="sidebar-controls">
-            <button class="btn-random" onclick="pickRandomMovie()">🎲 Random</button>
-            <button class="btn-clear" onclick="clearWatchlist()">🗑️ Clear All</button>
-        </div>
-        <div class="watchlist-items" id="watchlistItems"></div>
-    </div>
-
-    <!-- Movie Details Modal -->
-    <div class="modal" id="movieModal">
-        <div class="modal-content">
-            <span class="close-btn" onclick="closeModal()">&times;</span>
-            <img id="modalImg" class="modal-img" src="" alt="Movie Poster" onerror="this.onerror=null; this.src='https://via.placeholder.com/500x750/333333/ffffff?text=No+Image';">
-            <div class="modal-details">
-                <h2 id="modalTitle">Movie Title</h2>
-                
-                <div class="modal-actions">
-                    <button class="play-btn" onclick="playMovie()">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg> Play Now
-                    </button>
-                    <button class="list-toggle-btn" id="modalListBtn" onclick="toggleCurrentMovieInList()">+ Add to List</button>
-                </div>
-                
-                <div class="stats">
-                    <span id="modalYear">2023</span>
-                    <span id="modalRuntime">120 min</span>
-                    <span class="score" id="modalScore">⭐ 8.5/10</span>
-                </div>
-                <div class="overview" id="modalOverview">Movie description...</div>
-                
-                <div class="watch-section">
-                    <h3>Where to Watch (Stream)</h3>
-                    <div class="providers" id="modalProviders"></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- VidKing Player Overlay -->
-    <div id="playerOverlay" class="player-overlay">
-        <div class="player-header" id="playerHeader">
-            <button class="player-btn" onclick="closePlayer()">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg> Back
-            </button>
-            <button class="player-btn" onclick="togglePlayerSettings()">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg> Settings
-            </button>
-        </div>
-        
-        <div id="playerSettings" class="player-settings-panel">
-            <h4>Player Settings</h4>
-            <label>Theme Color</label>
-            <select id="playerColor">
-                <option value="e50914">Netflix Red</option>
-                <option value="1e90ff">Default Blue</option>
-                <option value="9146ff">Twitch Purple</option>
-                <option value="1db954">Spotify Green</option>
-                <option value="ff9900">Orange</option>
-                <option value="ff007f">Pink</option>
-            </select>
-            
-            <label class="checkbox-label">
-                <input type="checkbox" id="playerAutoPlay" checked> 
-                Auto Play Video
-            </label>
-            
-            <button class="apply-settings-btn" onclick="applyPlayerSettings()">Apply & Reload</button>
-        </div>
-
-        <iframe id="vidkingFrame" allowfullscreen></iframe>
-    </div>
-
-    <script>
-        
-        const API_KEY = 'bd21c80fcd0eca6ac2f6ca5ef6998686'; 
-        
-
-        
-        const BASE_URL = 'https://api.themoviedb.org/3';
-        const IMG_URL = 'https://image.tmdb.org/t/p/w500';
-        const FALLBACK_IMG = 'https://via.placeholder.com/500x750/333333/ffffff?text=No+Image';
-
-        let watchlist = JSON.parse(localStorage.getItem('myWatchlist')) ||[];
-        let currentOpenMovie = null; 
-        let searchTimeout = null;
-
-        const searchInput = document.getElementById('searchInput');
-        const autocompleteDropdown = document.getElementById('autocompleteDropdown');
-        const moviesGrid = document.getElementById('moviesGrid');
-        const modal = document.getElementById('movieModal');
-        const sidebar = document.getElementById('sidebar');
-
-        updateWatchlistUI();
-
-        // 1. SEARCH & AUTOCOMPLETE
-        searchInput.addEventListener('input', (e) => {
-            clearTimeout(searchTimeout);
-            const query = e.target.value.trim();
-            if (!query) { autocompleteDropdown.style.display = 'none'; return; }
-            searchTimeout = setTimeout(() => fetchAutocomplete(query), 300);
-        });
-
-        searchInput.addEventListener('keypress', function (e) {
-            if (e.key === 'Enter') {
-                autocompleteDropdown.style.display = 'none';
-                executeSearch();
-            }
-        });
-
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('.search-wrapper')) autocompleteDropdown.style.display = 'none';
-        });
-
-        async function fetchAutocomplete(query) {
-            if (API_KEY === 'YOUR_API_KEY_HERE') return; 
-            try {
-                const res = await fetch(`${BASE_URL}/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(query)}`);
-                const data = await res.json();
-                showAutocompleteSuggestions(data.results.slice(0, 5));
-            } catch (err) { console.error("Autocomplete error:", err); }
-        }
-
-        function showAutocompleteSuggestions(movies) {
-            autocompleteDropdown.innerHTML = '';
-            if (movies.length === 0) { autocompleteDropdown.style.display = 'none'; return; }
-
-            movies.forEach(movie => {
-                const poster = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
-                const year = movie.release_date ? movie.release_date.substring(0, 4) : '';
-                const item = document.createElement('div');
-                item.classList.add('autocomplete-item');
-                item.innerHTML = `
-                    <img src="${poster}" onerror="this.onerror=null; this.src='${FALLBACK_IMG}';">
-                    <div>
-                        <div style="font-size: 14px; font-weight: bold;">${movie.title}</div>
-                        <div style="font-size: 12px; color: var(--text-muted);">${year}</div>
-                    </div>
-                `;
-                item.onclick = () => {
-                    searchInput.value = movie.title;
-                    autocompleteDropdown.style.display = 'none';
-                    executeSearch();
-                };
-                autocompleteDropdown.appendChild(item);
-            });
-            autocompleteDropdown.style.display = 'block';
-        }
-
-        async function executeSearch() {
-            autocompleteDropdown.style.display = 'none';
-            const query = searchInput.value.trim();
-            if (!query) return;
-
-            if (API_KEY === 'YOUR_API_KEY_HERE') {
-                alert("Please add your TMDB API Key in the code to use the search.");
-                return;
-            }
-
-            moviesGrid.innerHTML = '<div class="status-msg">Searching...</div>';
-            try {
-                const response = await fetch(`${BASE_URL}/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(query)}`);
-                const data = await response.json();
-                displayMovies(data.results);
-            } catch (error) {
-                moviesGrid.innerHTML = '<div class="status-msg">Error fetching results. Check API key and connection.</div>';
-            }
-        }
-
-        function displayMovies(movies) {
-            moviesGrid.innerHTML = '';
-            if (movies.length === 0) {
-                moviesGrid.innerHTML = '<div class="status-msg">No movies found. Try another search.</div>';
-                return;
-            }
-
-            movies.forEach(movie => {
-                const poster = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
-                const year = movie.release_date ? movie.release_date.substring(0, 4) : 'N/A';
-
-                const card = document.createElement('div');
-                card.classList.add('movie-card');
-                card.onclick = () => openMovieDetails(movie.id);
-
-                card.innerHTML = `
-                    <img src="${poster}" alt="${movie.title}" onerror="this.onerror=null; this.src='${FALLBACK_IMG}';">
-                    <div class="movie-info">
-                        <h3 class="movie-title">${movie.title}</h3>
-                        <span class="movie-year">${year}</span>
-                    </div>
-                `;
-                moviesGrid.appendChild(card);
-            });
-        }
-
-        // 2. MODAL & MOVIE DETAILS
-        async function openMovieDetails(movieId) {
-            try {
-                const response = await fetch(`${BASE_URL}/movie/${movieId}?api_key=${API_KEY}&append_to_response=watch/providers`);
-                const movie = await response.json();
-                currentOpenMovie = movie;
-                populateModal(movie);
-            } catch (error) { console.error('Error fetching movie details:', error); }
-        }
-
-        function populateModal(movie) {
-            document.getElementById('modalTitle').innerText = movie.title;
-            document.getElementById('modalYear').innerText = movie.release_date ? movie.release_date.substring(0, 4) : 'N/A';
-            document.getElementById('modalRuntime').innerText = movie.runtime ? `${movie.runtime} min` : 'N/A';
-            document.getElementById('modalScore').innerText = `⭐ ${movie.vote_average ? movie.vote_average.toFixed(1) : 'NR'}/10`;
-            document.getElementById('modalOverview').innerText = movie.overview || "No description available.";
-            
-            document.getElementById('modalImg').src = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
-            updateModalListButton();
-
-            const providersContainer = document.getElementById('modalProviders');
-            providersContainer.innerHTML = '';
-            const providersData = movie['watch/providers']?.results?.['US'];
-
-            if (providersData && providersData.flatrate) {
-                providersData.flatrate.forEach(provider => {
-                    const logoUrl = IMG_URL + provider.logo_path;
-                    const providerLink = document.createElement('a');
-                    providerLink.classList.add('provider');
-                    providerLink.href = providersData.link; providerLink.target = "_blank";
-                    providerLink.innerHTML = `<img src="${logoUrl}" onerror="this.style.display='none'"> ${provider.provider_name}`;
-                    providersContainer.appendChild(providerLink);
-                });
-            } else {
-                providersContainer.innerHTML = '<span style="color:var(--text-muted)">Not currently available on standard streaming subscriptions.</span>';
-            }
-
-            modal.style.display = 'flex';
-        }
-
-        function closeModal() {
-            modal.style.display = 'none';
-        }
-
-        window.onclick = function(event) { if (event.target === modal) closeModal(); }
-
-        // 3. WATCHLIST & SIDEBAR
-        function toggleSidebar() { sidebar.classList.toggle('open'); }
-
-        function toggleCurrentMovieInList() {
-            if (!currentOpenMovie) return;
-            const index = watchlist.findIndex(m => m.id === currentOpenMovie.id);
-            if (index === -1) {
-                watchlist.push({ id: currentOpenMovie.id, title: currentOpenMovie.title, poster_path: currentOpenMovie.poster_path, year: currentOpenMovie.release_date ? currentOpenMovie.release_date.substring(0, 4) : 'N/A' });
-            } else { watchlist.splice(index, 1); }
-            saveWatchlist(); updateModalListButton();
-        }
-
-        function removeFromWatchlist(event, id) {
-            event.stopPropagation();
-            watchlist = watchlist.filter(m => m.id !== id);
-            saveWatchlist();
-            if (currentOpenMovie && currentOpenMovie.id === id) updateModalListButton();
-        }
-
-        function clearWatchlist() {
-            if (watchlist.length === 0) return alert("Your list is already empty.");
-            if (confirm("Are you sure you want to clear all movies?")) {
-                watchlist =[]; saveWatchlist();
-                if (currentOpenMovie) updateModalListButton();
-            }
-        }
-
-        function pickRandomMovie() {
-            if (watchlist.length === 0) return alert("Your list is empty! Add some movies first.");
-            openMovieDetails(watchlist[Math.floor(Math.random() * watchlist.length)].id);
-            if(window.innerWidth < 600) toggleSidebar(); 
-        }
-
-        function saveWatchlist() {
-            localStorage.setItem('myWatchlist', JSON.stringify(watchlist));
-            updateWatchlistUI();
-        }
-
-        function updateModalListButton() {
-            if (!currentOpenMovie) return;
-            const btn = document.getElementById('modalListBtn');
-            const isInList = watchlist.some(m => m.id === currentOpenMovie.id);
-            if (isInList) { btn.innerText = "✓ Added to List"; btn.classList.add('added'); } 
-            else { btn.innerText = "+ Add to List"; btn.classList.remove('added'); }
-        }
-
-        function updateWatchlistUI() {
-            document.getElementById('listCounterBtn').innerText = `My List (${watchlist.length})`;
-            const listContainer = document.getElementById('watchlistItems');
-            listContainer.innerHTML = '';
-
-            if (watchlist.length === 0) {
-                listContainer.innerHTML = '<div style="color: gray; text-align:center; margin-top:20px;">No movies saved yet.</div>'; return;
-            }
-
-            watchlist.forEach(movie => {
-                const poster = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
-                const item = document.createElement('div');
-                item.classList.add('watch-item');
-                item.onclick = () => openMovieDetails(movie.id);
-                item.innerHTML = `
-                    <img src="${poster}" onerror="this.onerror=null; this.src='${FALLBACK_IMG}';">
-                    <div class="watch-item-info">
-                        <div><h4 class="watch-item-title">${movie.title}</h4><span style="font-size: 12px; color: var(--text-muted);">${movie.year}</span></div>
-                        <button class="remove-btn" onclick="removeFromWatchlist(event, ${movie.id})">Remove</button>
-                    </div>`;
-                listContainer.appendChild(item);
-            });
-        }
-
-        // 4. VIDKING PLAYER SYSTEM
-        const playerOverlay = document.getElementById('playerOverlay');
-        const playerHeader = document.getElementById('playerHeader');
-        const playerSettings = document.getElementById('playerSettings');
-        const vidkingFrame = document.getElementById('vidkingFrame');
-        let hideHeaderTimeout;
-
-        function playMovie() {
-            if (!currentOpenMovie) return;
-            closeModal(); // Hide modal behind the player overlay
-            
-            playerOverlay.style.display = 'flex';
-            
-            // Native Fullscreen API Request
-            if (playerOverlay.requestFullscreen) {
-                playerOverlay.requestFullscreen().catch(err => console.log(err));
-            } else if (playerOverlay.webkitRequestFullscreen) { // Safari
-                playerOverlay.webkitRequestFullscreen();
-            } else if (playerOverlay.msRequestFullscreen) { // IE11
-                playerOverlay.msRequestFullscreen();
-            }
-
-            applyPlayerSettings();
-            resetHeaderTimer();
-        }
-
-        function closePlayer() {
-            playerOverlay.style.display = 'none';
-            playerSettings.style.display = 'none';
-            vidkingFrame.src = ''; // Clear source to halt playback audio
-            
-            // Exit Native Fullscreen
-            if (document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement) {
-                if (document.exitFullscreen) {
-                    document.exitFullscreen().catch(err => console.log(err));
-                } else if (document.webkitExitFullscreen) {
-                    document.webkitExitFullscreen();
-                } else if (document.msExitFullscreen) {
-                    document.msExitFullscreen();
-                }
-            }
-        }
-
-        function togglePlayerSettings() {
-            playerSettings.style.display = playerSettings.style.display === 'block' ? 'none' : 'block';
-            resetHeaderTimer();
-        }
-
-        function applyPlayerSettings() {
-            if (!currentOpenMovie) return;
-            
-            const tmdbId = currentOpenMovie.id;
-            const color = document.getElementById('playerColor').value;
-            const autoPlay = document.getElementById('playerAutoPlay').checked;
-            
-            // VidKing API formatting: /embed/movie/{tmdbId}?color={hex}&autoPlay={bool}
-            const iframeUrl = `https://www.vidking.net/embed/movie/${tmdbId}?color=${color}&autoPlay=${autoPlay}`;
-            
-            vidkingFrame.src = iframeUrl;
-            playerSettings.style.display = 'none'; // Close setting pane after applying
-        }
-
-        // Auto-Hide the top header and settings so the viewing experience is clean
-        playerOverlay.addEventListener('mousemove', () => {
-            playerHeader.style.opacity = '1';
-            resetHeaderTimer();
-        });
-
-        function resetHeaderTimer() {
-            clearTimeout(hideHeaderTimeout);
-            hideHeaderTimeout = setTimeout(() => {
-                if (playerSettings.style.display !== 'block') {
-                    playerHeader.style.opacity = '0';
-                }
-            }, 3000); // Fades out 3 seconds after mouse stops moving
-        }
-    </script>
-</body>
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Movie Search & Streaming</title>
+		<style>
+			:root {
+				--bg-color: #121212;
+				--card-bg: #1e1e1e;
+				--text-color: #ffffff;
+				--accent-color: #e50914;
+				--accent-hover: #b80710;
+				--text-muted: #b3b3b3;
+				--placeholder-img: "https://via.placeholder.com/500x750/333333/ffffff?text=No+Image";
+			}
+
+			body {
+				font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+				background-color: var(--bg-color);
+				color: var(--text-color);
+				margin: 0;
+				padding: 0;
+				overflow-x: hidden;
+			}
+
+			/* Header & Navigation */
+			header {
+				background-color: var(--card-bg);
+				padding: 15px 20px;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+				position: relative;
+				z-index: 500;
+			}
+
+			.header-top {
+				display: flex;
+				justify-content: space-between;
+				width: 100%;
+				max-width: 1200px;
+				align-items: center;
+				margin-bottom: 15px;
+			}
+
+			h1 {
+				margin: 0;
+				color: var(--accent-color);
+				font-size: 24px;
+			}
+
+			.header-btn {
+				background-color: #333;
+				color: white;
+				border: none;
+				padding: 10px 15px;
+				border-radius: 5px;
+				cursor: pointer;
+				font-weight: bold;
+				transition: background 0.3s;
+			}
+			.header-btn:hover {
+				background-color: #555;
+			}
+
+			/* Search & Autocomplete */
+			.search-wrapper {
+				position: relative;
+				display: flex;
+				width: 100%;
+				max-width: 600px;
+				gap: 10px;
+			}
+
+			input[type="text"] {
+				flex-grow: 1;
+				padding: 12px 20px;
+				border-radius: 25px;
+				border: none;
+				background-color: #333;
+				color: white;
+				font-size: 16px;
+				outline: none;
+			}
+
+			.search-btn {
+				padding: 12px 25px;
+				border-radius: 25px;
+				border: none;
+				background-color: var(--accent-color);
+				color: white;
+				font-size: 16px;
+				cursor: pointer;
+				transition: background 0.3s;
+			}
+			.search-btn:hover {
+				background-color: var(--accent-hover);
+			}
+
+			.autocomplete-dropdown {
+				position: absolute;
+				top: 110%;
+				left: 0;
+				right: 100px;
+				background-color: var(--card-bg);
+				border-radius: 10px;
+				box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+				max-height: 300px;
+				overflow-y: auto;
+				z-index: 1000;
+				display: none;
+			}
+
+			.autocomplete-item {
+				display: flex;
+				align-items: center;
+				padding: 10px;
+				cursor: pointer;
+				border-bottom: 1px solid #333;
+				transition: background 0.2s;
+			}
+			.autocomplete-item:hover { background-color: #333; }
+			.autocomplete-item:last-child { border-bottom: none; }
+			.autocomplete-item img {
+				width: 40px;
+				height: 60px;
+				object-fit: cover;
+				border-radius: 5px;
+				margin-right: 15px;
+			}
+
+			/* Main Grid */
+			.container {
+				padding: 30px;
+				max-width: 1200px;
+				margin: 0 auto;
+				transition: margin-right 0.3s;
+			}
+			.movies-grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+				gap: 25px;
+			}
+
+			.movie-card {
+				background-color: var(--card-bg);
+				border-radius: 10px;
+				overflow: hidden;
+				cursor: pointer;
+				transition: transform 0.3s, box-shadow 0.3s;
+			}
+			.movie-card:hover {
+				transform: translateY(-5px);
+				box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+			}
+			.movie-card img {
+				width: 100%;
+				height: 300px;
+				object-fit: cover;
+			}
+			.movie-info { padding: 15px; }
+			.movie-title {
+				margin: 0 0 10px 0;
+				font-size: 16px;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.movie-year { color: var(--text-muted); font-size: 14px; }
+
+			/* Sidebar (Watchlist) */
+			.sidebar {
+				position: fixed;
+				top: 0;
+				right: -380px; 
+				width: 350px;
+				height: 100vh;
+				background-color: #181818;
+				box-shadow: -5px 0 15px rgba(0, 0, 0, 0.5);
+				transition: right 0.3s ease;
+				z-index: 800;
+				padding: 20px;
+				box-sizing: border-box;
+				overflow-y: auto;
+			}
+			.sidebar.open { right: 0; }
+
+			.sidebar-header {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				border-bottom: 1px solid #333;
+				padding-bottom: 15px;
+				margin-bottom: 15px;
+			}
+			.sidebar-header h2 { margin: 0; font-size: 20px; }
+			.close-sidebar { cursor: pointer; font-size: 24px; color: var(--text-muted); }
+			.close-sidebar:hover { color: white; }
+
+			.sidebar-controls {
+				display: flex;
+				gap: 10px;
+				margin-bottom: 20px;
+			}
+			.sidebar-controls button {
+				flex: 1;
+				padding: 8px;
+				border: none;
+				border-radius: 5px;
+				cursor: pointer;
+				font-weight: bold;
+			}
+			.btn-random { background-color: #4caf50; color: white; }
+			.btn-random:hover { background-color: #45a049; }
+			.btn-clear { background-color: var(--accent-color); color: white; }
+			.btn-clear:hover { background-color: var(--accent-hover); }
+
+			/* Voting UI Elements */
+			.voting-section {
+				background-color: #222;
+				padding: 15px;
+				border-radius: 8px;
+				margin-bottom: 20px;
+				text-align: center;
+				border: 1px solid #333;
+			}
+			.voting-section h3 {
+				margin-top: 0;
+				color: #1e90ff;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				font-size: 16px;
+			}
+			.qr-container {
+				background: white;
+				padding: 10px;
+				border-radius: 10px;
+				display: inline-block;
+				margin: 10px 0;
+			}
+			.vote-stats { font-size: 14px; color: var(--text-muted); margin: 10px 0 0 0; }
+			.vote-leader { color: #ffd700; font-weight: bold; }
+			
+			.watchlist-items { display: flex; flex-direction: column; gap: 15px; }
+			.watch-item {
+				display: flex;
+				gap: 10px;
+				background: #2a2a2a;
+				padding: 10px;
+				border-radius: 8px;
+				cursor: pointer;
+				transition: background 0.2s;
+				align-items: center;
+			}
+			.watch-item:hover { background: #333; }
+			.watch-item img {
+				width: 50px;
+				height: 75px;
+				border-radius: 5px;
+				object-fit: cover;
+			}
+			.watch-item-info {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				justify-content: space-between;
+				height: 100%;
+			}
+			.watch-item-title { font-size: 14px; margin: 0 0 5px 0; }
+			.item-actions { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+			.remove-btn { background: none; border: none; color: var(--accent-color); cursor: pointer; font-size: 12px; padding: 0; }
+			.remove-btn:hover { text-decoration: underline; }
+
+			/* Vote controls */
+			.vote-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+			.vote-btn {
+				background-color: #1e90ff;
+				color: white;
+				border: none;
+				padding: 8px 16px;
+				border-radius: 20px;
+				cursor: pointer;
+				font-size: 14px;
+				font-weight: bold;
+				transition: 0.2s;
+			}
+			.vote-btn:hover { background-color: #0d7ded; }
+			.vote-btn:disabled { background-color: #555; color: #aaa; cursor: not-allowed; }
+			.vote-count {
+				font-size: 13px;
+				color: #4caf50;
+				font-weight: bold;
+				background: rgba(76, 175, 80, 0.2);
+				padding: 4px 8px;
+				border-radius: 10px;
+			}
+
+			/* ==========================================
+			   NEW: MOBILE VOTE UI (Only for phone users)
+			========================================== */
+			#mobileVoteUI {
+				display: none;
+				padding: 20px;
+				max-width: 600px;
+				margin: 0 auto;
+			}
+			.mobile-header {
+				text-align: center;
+				margin-bottom: 25px;
+				background: var(--card-bg);
+				padding: 20px;
+				border-radius: 15px;
+				box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+			}
+			.mobile-header h1 { color: #1e90ff; margin-top: 0; font-size: 26px; }
+			.mobile-stats {
+				background: #111;
+				padding: 15px;
+				border-radius: 10px;
+				margin-top: 15px;
+				font-size: 15px;
+			}
+			.mobile-vote-card {
+				display: flex;
+				background: var(--card-bg);
+				border-radius: 12px;
+				margin-bottom: 15px;
+				padding: 12px;
+				gap: 15px;
+				align-items: center;
+				box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+			}
+			.mobile-vote-card img {
+				width: 70px;
+				height: 105px;
+				border-radius: 8px;
+				object-fit: cover;
+			}
+			.mobile-vote-info {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				height: 100%;
+				justify-content: space-between;
+			}
+			.mobile-vote-info h3 { margin: 0 0 10px 0; font-size: 18px; line-height: 1.2; }
+			.mobile-actions { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+
+			/* Modal Styles */
+			.modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; }
+			.modal-content { background-color: var(--card-bg); border-radius: 15px; max-width: 800px; width: 100%; max-height: 90vh; overflow-y: auto; position: relative; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+			@media (min-width: 600px) { .modal-content { flex-direction: row; } }
+			.close-btn { position: absolute; top: 15px; right: 20px; font-size: 30px; color: white; cursor: pointer; z-index: 10; }
+			.modal-img { width: 100%; max-width: 300px; object-fit: cover; border-radius: 15px 0 0 15px; }
+			@media (max-width: 599px) { .modal-img { max-width: 100%; border-radius: 15px 15px 0 0; } }
+			.modal-details { padding: 30px; flex-grow: 1; }
+			.modal-details h2 { margin-top: 0; margin-bottom: 10px; }
+			.modal-actions { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+			.play-btn { background-color: var(--accent-color); color: white; border: none; padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 15px; font-weight: bold; display: inline-flex; align-items: center; gap: 8px; transition: 0.3s; box-shadow: 0 4px 10px rgba(229, 9, 20, 0.3); }
+			.play-btn:hover { background-color: var(--accent-hover); transform: scale(1.05); }
+			.list-toggle-btn { background-color: #333; color: white; border: 1px solid #555; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-size: 14px; transition: 0.3s; margin-bottom: 0; }
+			.list-toggle-btn.added { background-color: #4caf50; border-color: #4caf50; }
+			.stats { display: flex; gap: 15px; color: var(--text-muted); font-size: 14px; margin-bottom: 20px; }
+			.score { color: #ffd700; font-weight: bold; }
+			.overview { line-height: 1.6; margin-bottom: 25px; font-size: 15px; }
+			.watch-section { background-color: rgba(255, 255, 255, 0.05); padding: 15px; border-radius: 10px; }
+			.watch-section h3 { margin-top: 0; font-size: 16px; color: var(--accent-color); }
+			.providers { display: flex; flex-wrap: wrap; gap: 10px; }
+			.provider { display: flex; align-items: center; gap: 8px; background-color: #333; padding: 8px 12px; border-radius: 20px; text-decoration: none; color: white; font-size: 14px; transition: background 0.2s; }
+			.provider:hover { background-color: #444; }
+			.provider img { width: 20px; height: 20px; border-radius: 5px; }
+			.status-msg { text-align: center; color: var(--text-muted); grid-column: 1 / -1; font-size: 18px; padding: 40px; }
+
+			/* Vidking Player Fullscreen Overlay */
+			.player-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: black; z-index: 9999; display: none; flex-direction: column; }
+			.player-header { position: absolute; top: 0; left: 0; width: 100%; padding: 20px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent); display: flex; justify-content: space-between; box-sizing: border-box; z-index: 10; transition: opacity 0.5s ease; }
+			.player-btn { background-color: rgba(255, 255, 255, 0.1); color: white; border: 1px solid rgba(255, 255, 255, 0.2); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 16px; backdrop-filter: blur(5px); transition: all 0.3s; display: flex; align-items: center; gap: 8px; }
+			.player-btn:hover { background-color: rgba(255, 255, 255, 0.3); transform: scale(1.05); }
+			.player-settings-panel { position: absolute; top: 75px; right: 20px; background-color: var(--card-bg); padding: 20px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9); display: none; z-index: 11; color: white; width: 250px; border: 1px solid #333; }
+			.player-settings-panel h4 { margin-top: 0; margin-bottom: 15px; color: var(--accent-color); font-size: 18px; }
+			.player-settings-panel label { font-size: 14px; color: var(--text-muted); }
+			.player-settings-panel select { background: #333; color: white; border: 1px solid #555; padding: 8px; border-radius: 5px; width: 100%; margin-top: 5px; margin-bottom: 15px; outline: none; }
+			.checkbox-label { display: flex; align-items: center; gap: 10px; color: white !important; cursor: pointer; margin-bottom: 15px; }
+			.apply-settings-btn { width: 100%; background: var(--accent-color); color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+			.apply-settings-btn:hover { background: var(--accent-hover); }
+			#vidkingFrame { width: 100%; height: 100%; border: none; }
+		</style>
+	</head>
+	<body>
+		<!-- DESKTOP / HOST UI -->
+		<div id="desktopHostUI">
+			<header>
+				<div class="header-top">
+					<h1>Movie Finder</h1>
+					<button class="header-btn" onclick="toggleSidebar()" id="listCounterBtn">My List (0)</button>
+				</div>
+				<div class="search-wrapper">
+					<input type="text" id="searchInput" placeholder="Search for a movie (e.g. Inception)..." autocomplete="off" />
+					<button class="search-btn" onclick="executeSearch()">Search</button>
+					<div class="autocomplete-dropdown" id="autocompleteDropdown"></div>
+				</div>
+			</header>
+
+			<div class="container" id="mainContainer">
+				<div class="movies-grid" id="moviesGrid">
+					<div class="status-msg">Search for a movie to get started</div>
+				</div>
+			</div>
+
+			<!-- Sidebar / Watchlist -->
+			<div class="sidebar" id="sidebar">
+				<div class="sidebar-header">
+					<h2>My Watchlist</h2>
+					<span class="close-sidebar" onclick="toggleSidebar()">&times;</span>
+				</div>
+				
+				<div class="sidebar-controls">
+					<button class="btn-random" onclick="pickRandomMovie()">🎲 Random</button>
+					<button class="btn-clear" onclick="clearWatchlist()">🗑️ Clear All</button>
+				</div>
+
+				<div class="voting-section" id="votingSection" style="display: none;">
+					<h3>
+						📊 Movie Polling
+						<button class="btn-clear" onclick="resetAllVotes()" style="font-size: 11px; padding: 5px 10px;">Reset Votes</button>
+					</h3>
+					<div class="qr-container">
+						<img id="qrCodeImg" src="" alt="Scan to Vote" width="130" height="130" />
+					</div>
+					<p style="font-size:11px; color:#aaa; margin: 0 0 10px 0;">Scan to open on phone and vote!</p>
+					<div class="vote-stats">
+						<div>Total Votes Cast: <span id="totalVotesText" style="color:white; font-weight:bold;">0</span></div>
+						<div style="margin-top:5px;">Current Leader: <span id="voteLeaderText" class="vote-leader">None</span></div>
+					</div>
+				</div>
+
+				<div class="watchlist-items" id="watchlistItems"></div>
+			</div>
+		</div>
+
+		<!-- MOBILE VOTER UI -->
+		<div id="mobileVoteUI">
+			<div class="mobile-header">
+				<h1>🍿 Vote for a Movie</h1>
+				<p style="color: var(--text-muted); margin:0;">Cast your vote for what to watch!</p>
+				<div class="mobile-stats">
+					<div style="margin-bottom:8px;">Total Votes: <strong id="mobileTotalVotes" style="color:white;">0</strong></div>
+					<div>Leader: <strong id="mobileLeader" class="vote-leader">None</strong></div>
+				</div>
+			</div>
+			
+			<div id="mobileMoviesList">
+				<!-- Mobile movie cards injected here -->
+			</div>
+		</div>
+
+		<!-- MODALS AND OVERLAYS -->
+		<div class="modal" id="movieModal">
+			<div class="modal-content">
+				<span class="close-btn" onclick="closeModal()">&times;</span>
+				<img id="modalImg" class="modal-img" src="" alt="Movie Poster" onerror="this.onerror=null; this.src='https://via.placeholder.com/500x750/333333/ffffff?text=No+Image';" />
+				<div class="modal-details">
+					<h2 id="modalTitle">Movie Title</h2>
+					<div class="modal-actions">
+						<button class="play-btn" onclick="playMovie()">
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z" /></svg>
+							Play Now
+						</button>
+						<button class="list-toggle-btn" id="modalListBtn" onclick="toggleCurrentMovieInList()">+ Add to List</button>
+					</div>
+					<div class="stats">
+						<span id="modalYear">2023</span>
+						<span id="modalRuntime">120 min</span>
+						<span class="score" id="modalScore">⭐ 8.5/10</span>
+					</div>
+					<div class="overview" id="modalOverview">Movie description...</div>
+					<div class="watch-section">
+						<h3>Where to Watch (Stream)</h3>
+						<div class="providers" id="modalProviders"></div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- VidKing Player Overlay -->
+		<div id="playerOverlay" class="player-overlay">
+			<div class="player-header" id="playerHeader">
+				<button class="player-btn" onclick="closePlayer()">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" /></svg> Back
+				</button>
+				<button class="player-btn" onclick="togglePlayerSettings()">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" /></svg> Settings
+				</button>
+			</div>
+			<div id="playerSettings" class="player-settings-panel">
+				<h4>Player Settings</h4>
+				<label>Theme Color</label>
+				<select id="playerColor"><option value="e50914">Netflix Red</option><option value="1e90ff">Default Blue</option></select>
+				<label class="checkbox-label"><input type="checkbox" id="playerAutoPlay" checked />Auto Play Video</label>
+				<button class="apply-settings-btn" onclick="applyPlayerSettings()">Apply & Reload</button>
+			</div>
+			<iframe id="vidkingFrame" allowfullscreen></iframe>
+		</div>
+
+		<script>
+			// --- BACKEND SETUP ---, api key is free so by having it in plain text doens't do much
+			const WORKER_URL = "https://movievotedb.cooperlebor.workers.dev"; 
+			const API_KEY = "bd21c80fcd0eca6ac2f6ca5ef6998686";
+			const BASE_URL = "https://api.themoviedb.org/3";
+			const IMG_URL = "https://image.tmdb.org/t/p/w500";
+			const FALLBACK_IMG = "https://via.placeholder.com/500x750/333333/ffffff?text=No+Image";
+
+			// Extract Parameters
+			const urlParams = new URLSearchParams(window.location.search);
+			let currentRoom = urlParams.get('room');
+			let isVoteMode = urlParams.get('vote') === 'true'; // Check if mobile voter
+
+			if (!currentRoom) {
+				currentRoom = Math.random().toString(36).substring(2, 8);
+				window.history.replaceState({}, '', `?room=${currentRoom}`);
+			}
+
+			// Apply View (Host vs Mobile Voter)
+			if (isVoteMode) {
+				document.getElementById("desktopHostUI").style.display = "none";
+				document.getElementById("mobileVoteUI").style.display = "block";
+			}
+
+			// Initialize State
+			let watchlist = [];
+			let movieVotes = {};
+			let hasVoted = localStorage.getItem(`voted_${currentRoom}`) === "true";
+			
+			let currentOpenMovie = null;
+			let searchTimeout = null;
+
+			// Start the app
+			setupVotingSystem();
+			fetchRoomDataFromCloud(); 
+			
+			// Poll the server every 3 seconds to stay live
+			setInterval(fetchRoomDataFromCloud, 3000);
+
+			// --- CLOUDFLARE SYNC LOGIC ---
+			async function fetchRoomDataFromCloud() {
+				try {
+					const res = await fetch(`${WORKER_URL}/${currentRoom}`);
+					if (res.ok) {
+						const data = await res.json();
+						watchlist = data.watchlist || [];
+						movieVotes = data.votes || {};
+
+						// Handle Host Resets
+						const localResetToken = localStorage.getItem(`resetToken_${currentRoom}`);
+						if (data.resetToken && data.resetToken.toString() !== localResetToken) {
+							hasVoted = false; 
+							localStorage.removeItem(`voted_${currentRoom}`);
+							localStorage.setItem(`resetToken_${currentRoom}`, data.resetToken.toString());
+						}
+
+						updateUI();
+						if(!isVoteMode) updateModalListButton();
+					}
+				} catch (err) { console.error("Error fetching room data", err); }
+			}
+
+			async function syncWatchlistToCloud() {
+				updateUI(); 
+				try {
+					await fetch(`${WORKER_URL}/${currentRoom}/sync`, {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ watchlist })
+					});
+				} catch (err) { console.error("Error syncing watchlist", err); }
+			}
+
+			// --- VOTING LOGIC ---
+			async function castVote(event, movieId) {
+				event.stopPropagation();
+				if (hasVoted) return alert("You have already voted!");
+
+				// Optimistic UI Update
+				movieVotes[movieId] = (movieVotes[movieId] || 0) + 1;
+				hasVoted = true;
+				localStorage.setItem(`voted_${currentRoom}`, "true");
+				updateUI();
+
+				try {
+					await fetch(`${WORKER_URL}/${currentRoom}/vote`, {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ movieId })
+					});
+				} catch(e) { console.error("Vote error", e); }
+			}
+
+			async function resetAllVotes() {
+				if(confirm("Clear all votes and let everyone vote again?")) {
+					movieVotes = {};
+					hasVoted = false;
+					localStorage.removeItem(`voted_${currentRoom}`);
+					updateUI();
+
+					try { await fetch(`${WORKER_URL}/${currentRoom}/reset`, { method: 'POST' }); } 
+					catch(e) { console.error("Reset error", e); }
+				}
+			}
+
+			// --- UI UPDATER (Handles Both Views) ---
+			function updateUI() {
+				let totalVotesCalculated = 0;
+				let maxVotes = 0;
+				let currentLeaderName = "None";
+
+				watchlist.forEach((movie) => {
+					const votes = movieVotes[movie.id] || 0;
+					totalVotesCalculated += votes;
+					if (votes > maxVotes) {
+						maxVotes = votes;
+						currentLeaderName = movie.title;
+					} else if (votes === maxVotes && maxVotes > 0) {
+						currentLeaderName = "Tie!";
+					}
+				});
+
+				if (isVoteMode) {
+					// 📱 Render Mobile View
+					document.getElementById("mobileTotalVotes").innerText = totalVotesCalculated;
+					document.getElementById("mobileLeader").innerText = currentLeaderName;
+
+					const mList = document.getElementById("mobileMoviesList");
+					mList.innerHTML = "";
+
+					if(watchlist.length === 0) {
+						mList.innerHTML = `<div style="text-align:center; padding: 40px; color: var(--text-muted);">Waiting for the host to add movies...</div>`;
+						return;
+					}
+
+					watchlist.forEach(movie => {
+						const votes = movieVotes[movie.id] || 0;
+						const poster = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
+						const item = document.createElement("div");
+						item.classList.add("mobile-vote-card");
+						item.innerHTML = `
+							<img src="${poster}">
+							<div class="mobile-vote-info">
+								<h3>${movie.title} <br><span style="color:var(--text-muted);font-size:14px;font-weight:normal">${movie.year}</span></h3>
+								<div class="mobile-actions">
+									<span class="vote-count" style="display: ${votes > 0 ? 'inline-block' : 'none'}">${votes} Votes</span>
+									<div style="flex:1"></div>
+									<button class="vote-btn" onclick="castVote(event, ${movie.id})" ${hasVoted ? 'disabled' : ''}>
+										${hasVoted ? 'Voted ✓' : 'Vote'}
+									</button>
+								</div>
+							</div>
+						`;
+						mList.appendChild(item);
+					});
+
+				} else {
+					// 💻 Render Desktop Sidebar View
+					document.getElementById("listCounterBtn").innerText = `My List (${watchlist.length})`;
+					document.getElementById("totalVotesText").innerText = totalVotesCalculated;
+					document.getElementById("voteLeaderText").innerText = currentLeaderName;
+
+					const listContainer = document.getElementById("watchlistItems");
+					const votingSection = document.getElementById("votingSection");
+					listContainer.innerHTML = "";
+					votingSection.style.display = watchlist.length > 0 ? "block" : "none";
+
+					if (watchlist.length === 0) {
+						listContainer.innerHTML = '<div style="color: gray; text-align:center; margin-top:20px;">No movies saved yet.</div>';
+						return;
+					}
+
+					watchlist.forEach((movie) => {
+						const votes = movieVotes[movie.id] || 0;
+						const poster = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
+						const item = document.createElement("div");
+						item.classList.add("watch-item");
+						item.onclick = () => openMovieDetails(movie.id);
+						
+						item.innerHTML = `
+							<img src="${poster}" onerror="this.onerror=null; this.src='${FALLBACK_IMG}';">
+							<div class="watch-item-info">
+								<div>
+									<h4 class="watch-item-title">${movie.title}</h4>
+									<span style="font-size: 12px; color: var(--text-muted);">${movie.year}</span>
+								</div>
+								<div class="item-actions">
+									<button class="remove-btn" onclick="removeFromWatchlist(event, ${movie.id})">Remove</button>
+								</div>
+							</div>
+							<div class="vote-controls">
+								<span class="vote-count" style="display: ${votes > 0 ? 'inline-block' : 'none'}">${votes} Votes</span>
+								<button class="vote-btn" onclick="castVote(event, ${movie.id})" ${hasVoted ? 'disabled' : ''}>
+									${hasVoted ? 'Voted ✓' : '+ Vote'}
+								</button>
+							</div>`;
+						listContainer.appendChild(item);
+					});
+				}
+			}
+
+			// --- SEARCH, SIDEBAR & MODAL LOGIC (Only runs for Host) ---
+			if (!isVoteMode) {
+				const searchInput = document.getElementById("searchInput");
+				const autocompleteDropdown = document.getElementById("autocompleteDropdown");
+				const moviesGrid = document.getElementById("moviesGrid");
+				const modal = document.getElementById("movieModal");
+				const sidebar = document.getElementById("sidebar");
+
+				searchInput.addEventListener("input", (e) => {
+					clearTimeout(searchTimeout);
+					const query = e.target.value.trim();
+					if (!query) { autocompleteDropdown.style.display = "none"; return; }
+					searchTimeout = setTimeout(() => fetchAutocomplete(query), 300);
+				});
+
+				searchInput.addEventListener("keypress", (e) => {
+					if (e.key === "Enter") { autocompleteDropdown.style.display = "none"; executeSearch(); }
+				});
+
+				document.addEventListener("click", (e) => {
+					if (!e.target.closest(".search-wrapper")) autocompleteDropdown.style.display = "none";
+				});
+
+				async function fetchAutocomplete(query) {
+					try {
+						const res = await fetch(`${BASE_URL}/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(query)}`);
+						const data = await res.json();
+						showAutocompleteSuggestions(data.results.slice(0, 5));
+					} catch (err) { console.error("Autocomplete error:", err); }
+				}
+
+				function showAutocompleteSuggestions(movies) {
+					autocompleteDropdown.innerHTML = "";
+					if (movies.length === 0) { autocompleteDropdown.style.display = "none"; return; }
+
+					movies.forEach((movie) => {
+						const poster = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
+						const year = movie.release_date ? movie.release_date.substring(0, 4) : "";
+						const item = document.createElement("div");
+						item.classList.add("autocomplete-item");
+						item.innerHTML = `
+						<img src="${poster}" onerror="this.onerror=null; this.src='${FALLBACK_IMG}';">
+						<div><div style="font-size: 14px; font-weight: bold;">${movie.title}</div>
+						<div style="font-size: 12px; color: var(--text-muted);">${year}</div></div>`;
+						item.onclick = () => {
+							searchInput.value = movie.title;
+							autocompleteDropdown.style.display = "none";
+							executeSearch();
+						};
+						autocompleteDropdown.appendChild(item);
+					});
+					autocompleteDropdown.style.display = "block";
+				}
+
+				async function executeSearch() {
+					autocompleteDropdown.style.display = "none";
+					const query = searchInput.value.trim();
+					if (!query) return;
+
+					moviesGrid.innerHTML = '<div class="status-msg">Searching...</div>';
+					try {
+						const response = await fetch(`${BASE_URL}/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(query)}`);
+						const data = await response.json();
+						displayMovies(data.results);
+					} catch (error) { moviesGrid.innerHTML = '<div class="status-msg">Error fetching results.</div>'; }
+				}
+
+				function displayMovies(movies) {
+					moviesGrid.innerHTML = "";
+					if (movies.length === 0) { moviesGrid.innerHTML = '<div class="status-msg">No movies found. Try another search.</div>'; return; }
+
+					movies.forEach((movie) => {
+						const poster = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
+						const year = movie.release_date ? movie.release_date.substring(0, 4) : "N/A";
+						const card = document.createElement("div");
+						card.classList.add("movie-card");
+						card.onclick = () => openMovieDetails(movie.id);
+
+						card.innerHTML = `
+						<img src="${poster}" alt="${movie.title}" onerror="this.onerror=null; this.src='${FALLBACK_IMG}';">
+						<div class="movie-info">
+							<h3 class="movie-title">${movie.title}</h3>
+							<span class="movie-year">${year}</span>
+						</div>`;
+						moviesGrid.appendChild(card);
+					});
+				}
+			}
+
+			function setupVotingSystem() {
+				if(isVoteMode) return; // Don't show QR on phone
+				
+				// Generate QR Code that forces voteMode=true
+				const currentUrl = window.location.href.split('?')[0] + '?room=' + currentRoom + '&vote=true';
+				const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(currentUrl)}&color=000000&bgcolor=ffffff`;
+				document.getElementById("qrCodeImg").src = qrCodeUrl;
+			}
+
+			function toggleSidebar() { document.getElementById("sidebar").classList.toggle("open"); }
+
+			function toggleCurrentMovieInList() {
+				if (!currentOpenMovie) return;
+				const index = watchlist.findIndex((m) => m.id === currentOpenMovie.id);
+				if (index === -1) {
+					watchlist.push({ id: currentOpenMovie.id, title: currentOpenMovie.title, poster_path: currentOpenMovie.poster_path, year: currentOpenMovie.release_date ? currentOpenMovie.release_date.substring(0, 4) : "N/A" });
+				} else {
+					watchlist.splice(index, 1);
+					delete movieVotes[currentOpenMovie.id];
+				}
+				syncWatchlistToCloud();
+				updateModalListButton();
+			}
+
+			function removeFromWatchlist(event, id) {
+				event.stopPropagation();
+				watchlist = watchlist.filter((m) => m.id !== id);
+				delete movieVotes[id];
+				syncWatchlistToCloud();
+				if (currentOpenMovie && currentOpenMovie.id === id) updateModalListButton();
+			}
+
+			function clearWatchlist() {
+				if (watchlist.length === 0) return alert("Your list is already empty.");
+				if (confirm("Are you sure you want to clear all movies? This will reset all votes too.")) {
+					watchlist = [];
+					movieVotes = {};
+					syncWatchlistToCloud();
+					if (currentOpenMovie) updateModalListButton();
+				}
+			}
+
+			function pickRandomMovie() {
+				if (watchlist.length === 0) return alert("Your list is empty!");
+				openMovieDetails(watchlist[Math.floor(Math.random() * watchlist.length)].id);
+				if (window.innerWidth < 600) toggleSidebar();
+			}
+
+			function updateModalListButton() {
+				if (!currentOpenMovie) return;
+				const btn = document.getElementById("modalListBtn");
+				const isInList = watchlist.some((m) => m.id === currentOpenMovie.id);
+				if (isInList) { btn.innerText = "✓ Added to List"; btn.classList.add("added"); } 
+				else { btn.innerText = "+ Add to List"; btn.classList.remove("added"); }
+			}
+
+			async function openMovieDetails(movieId) {
+				if(isVoteMode) return; // Disable movie details on phone
+				try {
+					const response = await fetch(`${BASE_URL}/movie/${movieId}?api_key=${API_KEY}&append_to_response=watch/providers`);
+					const movie = await response.json();
+					currentOpenMovie = movie;
+					
+					document.getElementById("modalTitle").innerText = movie.title;
+					document.getElementById("modalYear").innerText = movie.release_date ? movie.release_date.substring(0, 4) : "N/A";
+					document.getElementById("modalRuntime").innerText = movie.runtime ? `${movie.runtime} min` : "N/A";
+					document.getElementById("modalScore").innerText = `⭐ ${movie.vote_average ? movie.vote_average.toFixed(1) : "NR"}/10`;
+					document.getElementById("modalOverview").innerText = movie.overview || "No description available.";
+					document.getElementById("modalImg").src = movie.poster_path ? IMG_URL + movie.poster_path : FALLBACK_IMG;
+					
+					updateModalListButton();
+
+					const providersContainer = document.getElementById("modalProviders");
+					providersContainer.innerHTML = "";
+					const providersData = movie["watch/providers"]?.results?.["US"];
+
+					if (providersData && providersData.flatrate) {
+						providersData.flatrate.forEach((provider) => {
+							const logoUrl = IMG_URL + provider.logo_path;
+							const pLink = document.createElement("a");
+							pLink.classList.add("provider");
+							pLink.href = providersData.link;
+							pLink.target = "_blank";
+							pLink.innerHTML = `<img src="${logoUrl}" onerror="this.style.display='none'"> ${provider.provider_name}`;
+							providersContainer.appendChild(pLink);
+						});
+					} else {
+						providersContainer.innerHTML = '<span style="color:var(--text-muted)">Not available to stream.</span>';
+					}
+					document.getElementById("movieModal").style.display = "flex";
+				} catch (error) { console.error(error); }
+			}
+
+			function closeModal() { document.getElementById("movieModal").style.display = "none"; }
+			window.onclick = function (event) { if (event.target === document.getElementById("movieModal")) closeModal(); };
+
+			// --- PLAYER LOGIC ---
+			let hideHeaderTimeout;
+			function playMovie() {
+				if (!currentOpenMovie) return;
+				closeModal();
+				const po = document.getElementById("playerOverlay");
+				po.style.display = "flex";
+				if (po.requestFullscreen) { po.requestFullscreen().catch((err) => console.log(err)); } 
+				else if (po.webkitRequestFullscreen) { po.webkitRequestFullscreen(); } 
+				else if (po.msRequestFullscreen) { po.msRequestFullscreen(); }
+				applyPlayerSettings();
+				resetHeaderTimer();
+			}
+
+			function closePlayer() {
+				document.getElementById("playerOverlay").style.display = "none";
+				document.getElementById("playerSettings").style.display = "none";
+				document.getElementById("vidkingFrame").src = "";
+				if (document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement) {
+					if (document.exitFullscreen) document.exitFullscreen().catch((err) => console.log(err));
+				}
+			}
+
+			function togglePlayerSettings() {
+				const ps = document.getElementById("playerSettings");
+				ps.style.display = ps.style.display === "block" ? "none" : "block";
+				resetHeaderTimer();
+			}
+
+			function applyPlayerSettings() {
+				if (!currentOpenMovie) return;
+				const c = document.getElementById("playerColor").value;
+				const ap = document.getElementById("playerAutoPlay").checked;
+				document.getElementById("vidkingFrame").src = `https://www.vidking.net/embed/movie/${currentOpenMovie.id}?color=${c}&autoPlay=${ap}`;
+				document.getElementById("playerSettings").style.display = "none"; 
+			}
+
+			document.getElementById("playerOverlay").addEventListener("mousemove", () => {
+				document.getElementById("playerHeader").style.opacity = "1";
+				resetHeaderTimer();
+			});
+
+			function resetHeaderTimer() {
+				clearTimeout(hideHeaderTimeout);
+				hideHeaderTimeout = setTimeout(() => {
+					if (document.getElementById("playerSettings").style.display !== "block") document.getElementById("playerHeader").style.opacity = "0";
+				}, 3000); 
+			}
+		</script>
+	</body>
 </html>
